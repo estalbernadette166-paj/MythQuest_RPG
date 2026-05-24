@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔ MythQuest: Legends of Olympus & Bathala</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #FFD700; --red: #FF2244; --blue: #4488FF;
+  --green: #44FF88; --purple: #AA66FF; --orange: #FF8844;
+  --panel: rgba(5,5,20,0.97); --border: 2px solid var(--gold);
+  --dark: #05050f;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#000; font-family:'Press Start 2P',monospace; overflow:hidden; user-select:none; }
+
+/* ── SCREENS ── */
+.screen { display:none; position:fixed; inset:0; flex-direction:column; align-items:center; justify-content:center; }
+.screen.active { display:flex; }
+
+/* ── LOADING ── */
+#loading { background:radial-gradient(ellipse,#0a0a3e,#000); }
+.load-title { font-size:clamp(16px,4vw,36px); color:var(--gold); text-shadow:0 0 20px var(--gold); margin-bottom:20px; animation:pulse 1s infinite alternate; }
+@keyframes pulse { from{opacity:.7} to{opacity:1} }
+.load-bar { width:300px; height:12px; background:#111; border:2px solid #333; }
+.load-fill { height:100%; background:linear-gradient(90deg,var(--gold),#FF8844); transition:width .3s; }
+.load-txt { font-size:7px; color:#666; margin-top:10px; }
+
+/* ── TITLE ── */
+#title { background:radial-gradient(ellipse at top,#0a0a3e,#000 70%); padding:20px; text-align:center; }
+.title-h1 { font-size:clamp(14px,3vw,28px); color:var(--gold); text-shadow:0 0 20px var(--gold),0 0 40px #FF8844; margin-bottom:6px; }
+.title-sub { font-family:'VT323',monospace; font-size:clamp(14px,2vw,22px); color:#aaa; margin-bottom:20px; }
+.title-btns { display:flex; flex-direction:column; gap:8px; align-items:center; }
+.btn { font-family:'Press Start 2P',monospace; font-size:clamp(6px,1.2vw,11px); padding:10px 22px; border:2px solid var(--gold); background:rgba(0,0,0,.7); color:var(--gold); cursor:pointer; transition:.1s; min-width:240px; }
+.btn:hover { background:rgba(255,215,0,.15); transform:translateY(-1px); }
+.btn-blue { border-color:var(--blue); color:var(--blue); }
+.btn-blue:hover { background:rgba(68,136,255,.15); }
+.btn-red { border-color:var(--red); color:var(--red); }
+.btn-red:hover { background:rgba(255,34,68,.15); }
+.btn-green { border-color:var(--green); color:var(--green); }
+.btn-green:hover { background:rgba(68,255,136,.15); }
+
+/* ── MULTIPLAYER (DEFAULT) ── */
+#multi { background:radial-gradient(ellipse,#0a0a3e,#000); padding:16px; overflow-y:auto; align-items:flex-start; justify-content:flex-start; }
+.multi-wrap { max-width:960px; margin:0 auto; width:100%; }
+.panel-title { font-size:clamp(9px,1.5vw,14px); color:var(--gold); text-align:center; margin-bottom:16px; text-shadow:0 0 10px var(--gold); }
+.panel { background:var(--panel); border:var(--border); padding:14px; }
+.section-label { font-size:7px; color:var(--green); margin-bottom:8px; }
+.input { width:100%; background:#0a0a1e; border:1px solid #444; color:#fff; font-family:'Press Start 2P',monospace; font-size:7px; padding:8px; margin-bottom:8px; }
+.mode-btn { font-family:'Press Start 2P',monospace; font-size:6px; padding:7px 10px; border:1px solid #444; background:rgba(0,0,0,.5); color:#aaa; cursor:pointer; width:100%; text-align:left; margin-bottom:5px; }
+.mode-btn.active { border-color:var(--gold); color:var(--gold); background:rgba(255,215,0,.08); }
+.mode-btn:hover { border-color:var(--blue); color:#fff; }
+
+/* player slots */
+.pslot { display:flex; align-items:center; gap:8px; padding:8px; background:rgba(0,0,0,.4); border:1px solid #333; margin-bottom:6px; }
+.pslot-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.pslot-name { background:#0a0a1e; border:1px solid #333; color:#fff; font-family:'Press Start 2P'; font-size:6px; padding:4px 6px; width:100px; }
+.pslot-select { flex:1; background:#0a0a1e; border:1px solid #333; color:#fff; font-family:'VT323'; font-size:15px; padding:3px; }
+.pslot-rm { background:#300; border:1px solid #800; color:#f44; font-size:7px; font-family:'Press Start 2P'; padding:4px 7px; cursor:pointer; }
+
+/* kb keys */
+.kb { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; width:36px; height:36px;
+  background:linear-gradient(180deg,#2a2a3e,#1a1a2e); border:2px solid #555; border-bottom:4px solid #333;
+  border-radius:3px; font-size:8px; color:#fff; box-shadow:0 2px 4px #0008; cursor:default; }
+.kb.move { border-color:#4488FF; border-bottom-color:#2255CC; color:#88CCFF; }
+.kb.act { border-color:#FF8844; border-bottom-color:#CC5522; color:#FFBB88; }
+
+/* ── SETUP SCREEN ── */
+#setup { background:radial-gradient(ellipse at top,#0a0a3e,#000); padding:12px; overflow-y:auto; justify-content:flex-start; }
+.setup-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; width:min(98vw,1100px); margin:0 auto; }
+.char-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); gap:5px; max-height:480px; overflow-y:auto; }
+.char-card { background:#0a0a1e; border:2px solid #333; padding:6px; cursor:pointer; text-align:center; transition:.1s; }
+.char-card:hover { border-color:var(--blue); }
+.char-card.selected { border-color:var(--gold); background:rgba(255,215,0,.08); }
+.char-name { font-size:5px; color:#fff; margin:3px 0 1px; }
+.char-class { font-size:4px; color:#aaa; }
+.char-myth { font-size:4px; padding:1px 3px; display:inline-block; margin-top:2px; }
+.myth-ph { color:var(--gold); border:1px solid var(--gold); }
+.myth-gr { color:var(--blue); border:1px solid var(--blue); }
+
+/* stat bars */
+.srow { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+.slbl { font-size:6px; color:#aaa; width:28px; text-align:right; flex-shrink:0; }
+.strack { flex:1; height:8px; background:#111; border:1px solid #222; overflow:hidden; }
+.sfill { height:100%; transition:width .3s; }
+.sval { font-size:6px; color:#fff; width:22px; flex-shrink:0; }
+
+/* skill entries */
+.skill-row { background:rgba(0,0,0,.4); border:1px solid #222; padding:5px 7px; display:flex; gap:6px; margin-bottom:4px; }
+.skill-key { font-size:6px; color:var(--gold); background:#111; border:1px solid #333; padding:2px 4px; }
+.skill-nm { font-size:6px; color:#fff; }
+.skill-dc { font-family:'VT323',monospace; font-size:13px; color:#777; }
+.skill-mp { font-size:5px; color:var(--blue); }
+
+/* ── GAME SCREEN ── */
+#game { background:#000; position:relative; }
+#gc { position:absolute; left:0; image-rendering:pixelated; }
+
+/* HUD */
+#hud { position:absolute; top:0; left:0; right:0; height:56px; background:rgba(5,5,20,.97); border-bottom:2px solid var(--gold); display:none; align-items:center; padding:0 8px; gap:8px; z-index:20; }
+.hud-p { display:flex; align-items:center; gap:5px; background:rgba(0,0,0,.5); border:1px solid #333; padding:4px 8px; min-width:150px; flex-shrink:0; }
+.hud-name { font-size:5px; color:var(--gold); white-space:nowrap; }
+.hud-bars { flex:1; }
+.bar-wrap { height:5px; background:#111; border:1px solid #222; margin-bottom:2px; overflow:hidden; }
+.bar-fill { height:100%; }
+.hp-fill { background:linear-gradient(90deg,#cc0022,#ff4466); }
+.mp-fill { background:linear-gradient(90deg,#0022cc,#4488ff); }
+.bar-lbl { font-size:4px; color:#555; margin-bottom:1px; }
+.hud-ctr { flex:1; text-align:center; }
+.hud-floor { font-size:7px; color:var(--gold); }
+.hud-sub { font-size:5px; color:#666; margin-top:2px; }
+.hud-right { margin-left:auto; display:flex; gap:6px; align-items:center; }
+.hud-gold { font-size:7px; color:var(--gold); }
+
+/* Action bar */
+#abar { position:absolute; left:0; right:0; background:rgba(5,5,20,.97); border-top:1px solid #222; display:none; align-items:center; padding:0 10px; gap:5px; z-index:20; height:50px; }
+.aslot { display:flex; flex-direction:column; align-items:center; justify-content:center; width:44px; height:40px;
+  background:#0a0a1e; border:1px solid #333; cursor:pointer; font-size:5px; color:#aaa; padding:2px; text-align:center; }
+.aslot:hover { border-color:var(--gold); }
+.aslot.ready { border-color:var(--orange); color:var(--orange); }
+.aslot.oncd { opacity:.5; }
+.aslot .akey { font-size:7px; color:var(--gold); margin-bottom:2px; }
+
+/* Combat log */
+#clog { position:absolute; bottom:50px; left:0; right:0; height:90px; background:rgba(5,5,20,.95); border-top:1px solid #333; padding:6px 10px; overflow-y:auto; z-index:20; display:none; }
+.log-entry { font-family:'VT323',monospace; font-size:14px; line-height:1.5; border-bottom:1px solid #0a0a0a; }
+.log-dmg { color:var(--red); } .log-heal { color:var(--green); } .log-skill { color:var(--purple); }
+.log-sys { color:var(--gold); } .log-loot { color:#FFD700; } .log-death { color:var(--orange); }
+
+/* Turn indicator */
+#turn-ind { position:absolute; top:60px; left:50%; transform:translateX(-50%); background:rgba(5,5,20,.97);
+  border:2px solid var(--gold); padding:5px 14px; font-size:7px; color:var(--gold); z-index:30; display:none; white-space:nowrap; }
+
+/* Minimap */
+#minimap { position:absolute; top:60px; right:8px; width:110px; height:90px; background:rgba(0,0,0,.8);
+  border:1px solid #333; z-index:25; display:none; }
+
+/* Popups */
+.popup { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:100; }
+.popup.active { display:flex; }
+.popup-box { background:var(--panel); border:var(--border); padding:24px; text-align:center; max-width:400px; }
+.popup-title { font-size:clamp(10px,2vw,16px); color:var(--gold); margin-bottom:12px; }
+.popup-txt { font-family:'VT323',monospace; font-size:16px; color:#ccc; line-height:1.7; margin-bottom:16px; white-space:pre-line; }
+
+/* Notif toast */
+#notif { position:absolute; top:70px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.9);
+  border:2px solid var(--gold); padding:6px 16px; font-size:8px; color:var(--gold); z-index:50;
+  display:none; white-space:nowrap; pointer-events:none; }
+
+/* PvP area */
+.base-marker { position:absolute; pointer-events:none; z-index:15; }
+
+/* HOW TO PLAY */
+#howto { background:radial-gradient(ellipse,#0a0a3e,#000); padding:20px; overflow-y:auto; align-items:flex-start; justify-content:flex-start; }
+.howto-wrap { max-width:700px; margin:0 auto; }
+.hs { background:var(--panel); border:1px solid #333; padding:14px; margin-bottom:12px; }
+.hs h3 { font-size:8px; color:var(--green); margin-bottom:10px; }
+.hs p { font-family:'VT323',monospace; font-size:15px; color:#bbb; line-height:1.7; margin-bottom:6px; }
+.key-badge { display:inline-block; background:#1a1a2e; border:1px solid #555; padding:1px 5px; font-size:7px; margin:0 2px; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading" class="screen active">
+  <div class="load-title">⚔ MYTHQUEST ⚔</div>
+  <div style="font-family:'VT323',monospace;font-size:18px;color:#888;margin-bottom:16px;">LEGENDS OF OLYMPUS & BATHALA</div>
+  <div class="load-bar"><div class="load-fill" id="lfill" style="width:0%"></div></div>
+  <div class="load-txt" id="ltxt">Summoning heroes...</div>
+</div>
+
+<!-- TITLE -->
+<div id="title" class="screen">
+  <canvas id="stars" style="position:absolute;inset:0;pointer-events:none;"></canvas>
+  <div class="title-h1">⚔ MYTHQUEST ⚔</div>
+  <div class="title-sub">✦ LEGENDS OF OLYMPUS & BATHALA ✦</div>
+  <canvas id="title-canvas" width="280" height="140" style="margin:10px auto;display:block;image-rendering:pixelated;"></canvas>
+  <div class="title-btns">
+    <button class="btn btn-green" onclick="showScreen('multi')">🎮 MULTIPLAYER (DEFAULT)</button>
+    <button class="btn" onclick="soloSetup()">🗡 SOLO ADVENTURE</button>
+    <button class="btn btn-blue" onclick="showScreen('howto')">📖 HOW TO PLAY</button>
+  </div>
+  <div style="font-size:5px;color:#333;margin-top:16px;">v2.0 · Real-time movement · PvP Base Mode · Boss Fights</div>
+</div>
+
+<!-- MULTIPLAYER SCREEN (DEFAULT) -->
+<div id="multi" class="screen">
+  <div class="multi-wrap">
+    <div class="panel-title">🎮 MULTIPLAYER — HOTSEAT CO-OP / PvP</div>
+
+    <!-- Info banner -->
+    <div style="background:rgba(68,255,136,.07);border:1px solid #44aa66;padding:12px;margin-bottom:14px;font-family:'VT323',monospace;font-size:15px;color:#ccc;line-height:1.7;">
+      <span style="color:#44ff88;font-size:16px;">📡 HOW IT WORKS:</span> MythQuest is a <b style="color:#fff;">local hotseat multiplayer</b> game — 1 to 4 players share one keyboard, taking turns.<br>
+      <span style="color:#FF8844;">To play with friends on separate devices:</span> Send them this HTML file via USB, Discord, WhatsApp, or email — everyone opens it in their browser!
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+      <!-- Player Setup -->
+      <div class="panel">
+        <div class="section-label">▶ PLAYERS (1–4)</div>
+        <div id="pslots"></div>
+        <button class="btn btn-blue" style="font-size:6px;width:100%;margin-bottom:8px;" onclick="addPlayer()" id="add-player-btn">+ ADD PLAYER</button>
+
+        <div class="section-label" style="margin-top:10px;">▶ GAME MODE</div>
+        <button class="mode-btn active" data-mode="coop" onclick="pickMode(this,'coop')">⚔ CO-OP vs DUNGEON BOSS</button>
+        <button class="mode-btn" data-mode="pvp" onclick="pickMode(this,'pvp')">🔴 PLAYER vs PLAYER (BASE WAR)</button>
+        <button class="mode-btn" data-mode="solo" onclick="pickMode(this,'solo')">🗡 SOLO + AI TEAM</button>
+
+        <div class="section-label" style="margin-top:10px;">▶ DIFFICULTY</div>
+        <div style="display:flex;gap:4px;">
+          <button class="mode-btn active" style="width:auto;flex:1;" data-diff="normal" onclick="pickDiff(this,'normal')">NORMAL</button>
+          <button class="mode-btn" style="width:auto;flex:1;" data-diff="hard" onclick="pickDiff(this,'hard')">HARD</button>
+          <button class="mode-btn" style="width:auto;flex:1;" data-diff="mythic" onclick="pickDiff(this,'mythic')">MYTHIC</button>
+        </div>
+      </div>
+
+      <!-- Controls guide -->
+      <div class="panel">
+        <div class="section-label">▶ CONTROLS</div>
+        <div style="text-align:center;margin-bottom:10px;">
+          <div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;">
+            <div><div class="kb move" style="font-size:7px;">W/↑</div></div>
+            <div style="display:flex;gap:3px;">
+              <div class="kb move" style="font-size:7px;">A/←</div>
+              <div class="kb move" style="font-size:7px;">S/↓</div>
+              <div class="kb move" style="font-size:7px;">D/→</div>
+            </div>
+          </div>
+          <div style="font-size:5px;color:#666;margin-top:4px;">MOVE — instant, no lag!</div>
+        </div>
+        <div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;">
+          <div class="kb act" style="font-size:7px;width:30px;height:30px;">1</div>
+          <div class="kb act" style="font-size:7px;width:30px;height:30px;">2</div>
+          <div class="kb act" style="font-size:7px;width:30px;height:30px;">3</div>
+          <div class="kb act" style="font-size:7px;width:30px;height:30px;">4</div>
+          <div class="kb act" style="font-size:7px;width:30px;height:30px;border-color:#44ff88;color:#44ff88;">5</div>
+        </div>
+        <div style="font-size:5px;color:#666;text-align:center;margin-bottom:8px;">SKILLS (instant cast, no waiting!)</div>
+
+        <div style="font-family:'VT323',monospace;font-size:14px;color:#bbb;line-height:2;">
+          <span class="key-badge">P</span> Pass turn / next player<br>
+          <span class="key-badge">ESC</span> Quit to menu<br>
+          <span class="key-badge">M</span> Mute music<br>
+          <span class="key-badge">CLICK</span> Auto-pathfind (A*)<br><br>
+          <span style="color:#FFD700;">🎮 HOTSEAT:</span> Pass keyboard when<br>
+          HUD shows your name's turn.
+        </div>
+      </div>
+
+      <!-- PvP Rules -->
+      <div class="panel">
+        <div class="section-label">▶ PvP BASE WAR RULES</div>
+        <div style="font-family:'VT323',monospace;font-size:14px;color:#bbb;line-height:1.8;">
+          <span style="color:#FF8844;">🏰 BASES:</span> Each team has a base (top vs bottom of map).<br><br>
+          <span style="color:#FFD700;">⚔ OBJECTIVE:</span><br>
+          • Destroy the enemy base crystal<br>
+          • OR steal 5 treasures from their base<br><br>
+          <span style="color:#44ff88;">💎 TREASURES:</span><br>
+          • Scattered across the dungeon<br>
+          • Can be picked up and carried<br>
+          • Drop when player dies<br>
+          • Return stolen ones to your base!<br><br>
+          <span style="color:#AA66FF;">🛡 DEFEND:</span><br>
+          • Stay near your base crystal to regenerate HP<br>
+          • Kill enemies carrying your treasures to recover them<br><br>
+          <span style="color:#FF2244;">First team to destroy enemy base or collect 5 treasures WINS!</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:14px;justify-content:center;">
+      <button class="btn btn-green" style="font-size:8px;" onclick="startMulti()">▶ START GAME</button>
+      <button class="btn btn-red" style="font-size:7px;" onclick="showScreen('title')">← BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOLO SETUP -->
+<div id="setup" class="screen">
+  <div style="font-size:clamp(9px,1.5vw,13px);color:var(--gold);text-align:center;margin-bottom:10px;">⚔ CHOOSE YOUR HERO ⚔</div>
+  <div class="setup-grid">
+    <!-- Left: info -->
+    <div class="panel">
+      <div class="section-label">▶ PLAYER INFO</div>
+      <input class="input" id="solo-name" value="Hero" placeholder="Hero name..." maxlength="12">
+      <div class="section-label">▶ MODE</div>
+      <button class="mode-btn active" data-smode="solo-boss" onclick="pickSMode(this,'solo-boss')">🗡 SOLO vs BOSS</button>
+      <button class="mode-btn" data-smode="solo-ai" onclick="pickSMode(this,'solo-ai')">👥 SOLO + AI TEAM</button>
+      <div class="section-label" style="margin-top:8px;">▶ DIFFICULTY</div>
+      <div style="display:flex;gap:4px;">
+        <button class="mode-btn active" style="width:auto;flex:1;" data-sdiff="normal" onclick="pickSDiff(this,'normal')">NORMAL</button>
+        <button class="mode-btn" style="width:auto;flex:1;" data-sdiff="hard" onclick="pickSDiff(this,'hard')">HARD</button>
+        <button class="mode-btn" style="width:auto;flex:1;" data-sdiff="mythic" onclick="pickSDiff(this,'mythic')">MYTHIC</button>
+      </div>
+      <!-- mini controls -->
+      <div class="section-label" style="margin-top:10px;">▶ CONTROLS</div>
+      <div style="text-align:center;margin-bottom:6px;">
+        <div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;">
+          <div><div class="kb move" style="font-size:6px;width:32px;height:30px;">W/↑</div></div>
+          <div style="display:flex;gap:3px;">
+            <div class="kb move" style="font-size:6px;width:32px;height:30px;">A/←</div>
+            <div class="kb move" style="font-size:6px;width:32px;height:30px;">S/↓</div>
+            <div class="kb move" style="font-size:6px;width:32px;height:30px;">D/→</div>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:5px;color:#555;text-align:center;margin-bottom:10px;">INSTANT movement · Click to pathfind</div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-green" style="font-size:7px;flex:1;" onclick="startSolo()">▶ BEGIN</button>
+        <button class="btn btn-red" style="font-size:7px;flex:1;" onclick="showScreen('title')">← BACK</button>
+      </div>
+    </div>
+
+    <!-- Middle: char grid -->
+    <div class="panel">
+      <div class="section-label">▶ HERO &nbsp;<span style="color:var(--gold);">PH</span>=Philippine &nbsp;<span style="color:var(--blue);">GR</span>=Greek</div>
+      <div class="char-grid" id="solo-char-grid"></div>
+    </div>
+
+    <!-- Right: stat panel -->
+    <div class="panel" id="stat-panel">
+      <div class="section-label">▶ HERO STATS</div>
+      <div style="text-align:center;padding:8px 0;">
+        <canvas id="stat-canvas" width="84" height="96" style="display:block;margin:0 auto;image-rendering:pixelated;"></canvas>
+        <div id="stat-name" style="font-size:10px;color:var(--gold);margin-top:6px;">—</div>
+        <div id="stat-myth" style="font-size:6px;color:#aaa;margin-top:2px;"></div>
+      </div>
+      <div id="stat-bars"></div>
+      <div id="stat-lore" style="font-family:'VT323',monospace;font-size:13px;color:#777;border-top:1px solid #222;padding-top:8px;margin-top:6px;"></div>
+      <div style="font-size:7px;color:var(--green);margin:8px 0 4px;">SKILLS:</div>
+      <div id="stat-skills"></div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game" class="screen">
+  <div id="hud">
+    <div id="hud-players" style="display:flex;gap:6px;"></div>
+    <div class="hud-ctr"><div class="hud-floor" id="hud-floor">Floor 1</div><div class="hud-sub" id="hud-sub">Dungeon</div></div>
+    <div class="hud-right">
+      <div class="hud-gold" id="hud-gold">💰 0g</div>
+      <button class="btn btn-red" style="font-size:5px;padding:4px 8px;" onclick="quitGame()">✕ QUIT</button>
+    </div>
+  </div>
+  <canvas id="gc"></canvas>
+  <div id="turn-ind"></div>
+  <div id="notif"></div>
+  <canvas id="minimap"></canvas>
+  <div id="abar"></div>
+  <div id="clog"></div>
+</div>
+
+<!-- HOW TO PLAY -->
+<div id="howto" class="screen">
+  <div class="howto-wrap" style="padding:20px;">
+    <div class="panel-title">📖 HOW TO PLAY</div>
+    <div class="hs">
+      <h3>⌨ MOVEMENT & CONTROLS</h3>
+      <p><span class="key-badge">W A S D</span> or <span class="key-badge">↑ ← ↓ →</span> — <b style="color:#fff;">Instant movement</b>, no turn wait!</p>
+      <p><span class="key-badge">1–4</span> Skill slots &nbsp; <span class="key-badge">5</span> Use item (potion) &nbsp; <span class="key-badge">P</span> Pass/next player</p>
+      <p><span class="key-badge">CLICK</span> Auto-pathfind to any tile via A* &nbsp; <span class="key-badge">ESC</span> Quit &nbsp; <span class="key-badge">M</span> Mute</p>
+    </div>
+    <div class="hs">
+      <h3>⚔ COMBAT</h3>
+      <p>Walk into or adjacent to an enemy to automatically attack. Skills fire instantly — offensive ones require nearby enemies. Heal/Buff can be used any time. Enemies react in real-time based on A* pathfinding.</p>
+    </div>
+    <div class="hs">
+      <h3>🏰 PvP BASE WAR MODE</h3>
+      <p>Two teams (Red vs Blue) spawn at opposite ends of the map. Collect treasures 💎, steal from enemy base, destroy their Crystal 💠. First to 5 stolen treasures or destroy the enemy crystal wins!</p>
+    </div>
+    <div class="hs">
+      <h3>🎮 HOTSEAT MULTIPLAYER</h3>
+      <p>Up to 4 players share one keyboard. When it's your turn the HUD shows your name — pass the keyboard! Press P to end your turn early. AI controls any empty slots.</p>
+    </div>
+    <div class="hs">
+      <h3>🗡 DUNGEON & BOSS</h3>
+      <p>Explore rooms full of monsters. Final room of each floor has a BOSS — defeat it to descend deeper. Chests drop gear and gold. Stairs 🔽 advance to the next floor.</p>
+    </div>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn" onclick="showScreen('title')">← BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- POPUPS -->
+<div class="popup" id="boss-popup">
+  <div class="popup-box" style="border-color:#cc0000;">
+    <canvas id="boss-canvas" width="96" height="96" style="display:block;margin:0 auto 10px;image-rendering:pixelated;"></canvas>
+    <div class="popup-title" style="color:#FF4444;" id="boss-name">BOSS</div>
+    <div class="popup-txt" id="boss-lore"></div>
+    <button class="btn btn-red" onclick="closePop('boss-popup')">⚔ FIGHT!</button>
+  </div>
+</div>
+<div class="popup" id="loot-popup">
+  <div class="popup-box">
+    <div class="popup-title">💎 TREASURE FOUND!</div>
+    <div class="popup-txt" id="loot-txt"></div>
+    <button class="btn" onclick="closePop('loot-popup')">✓ TAKE</button>
+  </div>
+</div>
+<div class="popup" id="over-popup">
+  <div class="popup-box">
+    <div class="popup-title" id="over-title"></div>
+    <div class="popup-txt" id="over-txt"></div>
+    <button class="btn" onclick="closePop('over-popup');quitGame()">← MENU</button>
+  </div>
+</div>
+<div class="popup" id="lvl-popup">
+  <div class="popup-box">
+    <div class="popup-title">⬆ LEVEL UP!</div>
+    <div class="popup-txt" id="lvl-txt"></div>
+    <button class="btn" onclick="closePop('lvl-popup')">✓ CONTINUE</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════
+const TS = 32; // tile size
+const MW = 28, MH = 20; // map dims
+const T = { WALL:0, FLOOR:1, DOOR:2, CHEST:3, STAIRS:4, WATER:5, BASE_RED:6, BASE_BLUE:7, CRYSTAL_RED:8, CRYSTAL_BLUE:9 };
+
+// ═══════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════
+const G = {
+  mode:'coop', diff:'normal', floor:1, gold:0,
+  players:[], enemies:[], particles:[], dmgNums:[],
+  map:[], rooms:[],
+  camera:{x:0,y:0},
+  tick:0, animId:null,
+  keys:{}, mouseX:0, mouseY:0,
+  pvp:{ redScore:0, blueScore:0, redCrystalHp:300, blueCrystalHp:300 },
+  hotseat:{ players:[], currentIdx:0, isHotseat:false },
+  combatActive:false,
+  spawnRooms:[],
+  // movement smoothing
+  moveTimers:{}, // per player id, frame counter for continuous move
+  skillCooldowns:{},
+  dungeonName:'The Dark Cavern',
+  logEntries:[],
+  actionBar:[],
+  selectedChar: null,
+  soloMode:'solo-boss', soloDiff:'normal',
+};
+
+// ═══════════════════════════════════════
+// CHARACTERS (20 heroes)
+// ═══════════════════════════════════════
+const CHARS = [
+  { id:'lapu',    name:'Lapu-Lapu',  myth:'PH', cls:'Warrior',   color:'#FF8C00', accent:'#FFD700', hair:'#2C1A0E',
+    hp:130,mp:40,atk:24,def:18,spd:5, lore:'Chieftain of Mactan. Wields the kampilan.',
+    skills:[{n:'Kampilan Slash',dmg:38,mp:0,rng:1,t:'phys',d:'Heavy melee slash'},{n:'Battle Cry',dmg:0,mp:15,rng:3,t:'buff',d:'Team ATK +20%'},{n:'Tribal Rush',dmg:55,mp:20,rng:2,t:'phys',d:'Charge forward'},{n:'Shield Wall',dmg:0,mp:25,rng:0,t:'buff',d:'DEF +40% for 3 turns'}]},
+  { id:'lamang',  name:'Lam-Ang',    myth:'PH', cls:'Warrior',   color:'#4169E1', accent:'#87CEEB', hair:'#1A0A00',
+    hp:115,mp:60,atk:26,def:14,spd:6, lore:'Epic hero with supernatural powers.',
+    skills:[{n:'Spear Strike',dmg:32,mp:0,rng:1,t:'phys',d:'Thrust attack'},{n:'Rooster Call',dmg:45,mp:20,rng:4,t:'magic',d:'Stuns enemies'},{n:'Spirit Revive',dmg:0,mp:35,rng:2,t:'heal',d:'Revive ally +50HP'},{n:"Hero's Legend",dmg:65,mp:30,rng:3,t:'magic',d:'Ignores defense'}]},
+  { id:'urduja',  name:'Urduja',     myth:'PH', cls:'Assassin',  color:'#FF1493', accent:'#FFB6C1', hair:'#1A1A1A',
+    hp:88,mp:80,atk:30,def:10,spd:8, lore:'Warrior princess of Tawalisi.',
+    skills:[{n:'Twin Blade',dmg:34,mp:0,rng:1,t:'phys',d:'Two rapid strikes'},{n:'Shadow Step',dmg:42,mp:15,rng:3,t:'phys',d:'Teleport and strike'},{n:"Princess' Wrath",dmg:58,mp:25,rng:2,t:'phys',d:'5 rapid cuts'},{n:'Blade Storm',dmg:72,mp:35,rng:3,t:'phys',d:'AoE spinning attack'}]},
+  { id:'bathala', name:'Bathala',    myth:'PH', cls:'Mage',      color:'#9400D3', accent:'#DA70D6', hair:'#4B0082',
+    hp:78,mp:140,atk:16,def:8,spd:5, lore:'Supreme deity of Philippine pantheon.',
+    skills:[{n:'Divine Bolt',dmg:42,mp:10,rng:5,t:'magic',d:'Lightning bolt'},{n:'Creation Wave',dmg:58,mp:25,rng:4,t:'magic',d:'Cosmic energy wave'},{n:'Skyfire',dmg:68,mp:30,rng:3,t:'magic',d:'Rain fire AoE'},{n:'Godly Decree',dmg:85,mp:45,rng:6,t:'magic',d:'Overwhelming divine blast'}]},
+  { id:'darna',   name:'Darna',      myth:'PH', cls:'Protector', color:'#FF0000', accent:'#FFCC00', hair:'#0D0D0D',
+    hp:135,mp:70,atk:18,def:20,spd:6, lore:'Winged Filipino superheroine.',
+    skills:[{n:'Shield Bash',dmg:26,mp:0,rng:1,t:'phys',d:'Knockback slam'},{n:'Aegis Heal',dmg:0,mp:20,rng:2,t:'heal',d:'+40 HP'},{n:'War Cry',dmg:0,mp:15,rng:4,t:'buff',d:'Team DEF +15%'},{n:'Divine Shield',dmg:0,mp:30,rng:3,t:'buff',d:'Invincible 2 turns'}]},
+  { id:'amaya',   name:'Amaya',      myth:'PH', cls:'Assassin',  color:'#20B2AA', accent:'#48D1CC', hair:'#1A3333',
+    hp:82,mp:90,atk:32,def:9,spd:9, lore:'Ocean warrior princess, swift as tide.',
+    skills:[{n:'Tidal Cut',dmg:36,mp:0,rng:1,t:'phys',d:'Flowing blade strike'},{n:'Ocean Mist',dmg:0,mp:15,rng:2,t:'buff',d:'Stealth, next crit'},{n:'Tsunami Slash',dmg:54,mp:22,rng:3,t:'phys',d:'Wave of blades'},{n:'Death Tide',dmg:70,mp:32,rng:2,t:'phys',d:'Torrent of slashes'}]},
+  { id:'maria',   name:'M.Makiling', myth:'PH', cls:'Mage',      color:'#228B22', accent:'#90EE90', hair:'#1A3300',
+    hp:72,mp:145,atk:13,def:8,spd:5, lore:'Enchantress of Mount Makiling.',
+    skills:[{n:'Nature Bolt',dmg:36,mp:8,rng:5,t:'magic',d:'Vine projectile'},{n:'Forest Heal',dmg:0,mp:20,rng:3,t:'heal',d:'All allies +30HP'},{n:'Entangle',dmg:20,mp:15,rng:4,t:'debuff',d:'Root 2 turns'},{n:"Mountain's Wrath",dmg:72,mp:40,rng:4,t:'magic',d:'Nature erupts AoE'}]},
+  { id:'rajah',   name:'R.Matanda',  myth:'PH', cls:'Protector', color:'#B8860B', accent:'#FFD700', hair:'#3D2B00',
+    hp:145,mp:60,atk:17,def:26,spd:4, lore:'Aged ruler of Manila. Unbreakable shield.',
+    skills:[{n:'Royal Strike',dmg:24,mp:0,rng:1,t:'phys',d:'Solid melee'},{n:'Fortress Guard',dmg:0,mp:18,rng:2,t:'buff',d:'Damage -30%'},{n:'Rally Troops',dmg:0,mp:25,rng:5,t:'heal',d:'All allies +20HP'},{n:'King\'s Judgment',dmg:50,mp:35,rng:3,t:'phys',d:'Divine strike'}]},
+  { id:'tik',     name:'TikHero',    myth:'PH', cls:'Summoner',  color:'#556B2F', accent:'#8FBC8F', hair:'#3B2507',
+    hp:98,mp:105,atk:17,def:13,spd:6, lore:'Redeemed Tikbalang commands forest spirits.',
+    skills:[{n:'Hoof Strike',dmg:30,mp:0,rng:1,t:'phys',d:'Powerful kick'},{n:'Summon Engkanto',dmg:35,mp:25,rng:4,t:'summon',d:'Forest spirit ally'},{n:'Jungle Maze',dmg:0,mp:20,rng:3,t:'debuff',d:'Confuse enemies'},{n:'Spirit Army',dmg:52,mp:40,rng:4,t:'summon',d:'3 spirit warriors'}]},
+  { id:'bcarpio', name:'B.Carpio',   myth:'PH', cls:'Warrior',   color:'#8B4513', accent:'#CD853F', hair:'#2C1A0E',
+    hp:158,mp:30,atk:21,def:23,spd:4, lore:'Giant hero. Earthquakes follow his steps.',
+    skills:[{n:'Mountain Fist',dmg:40,mp:0,rng:1,t:'phys',d:'Crush + stun'},{n:'Earthquake',dmg:52,mp:20,rng:4,t:'phys',d:'Shakes all enemies'},{n:'Stone Wall',dmg:0,mp:15,rng:2,t:'buff',d:'Create barriers'},{n:'Colossus Slam',dmg:78,mp:35,rng:2,t:'phys',d:'AoE ground pound'}]},
+  // GREEK HEROES
+  { id:'achilles', name:'Achilles',  myth:'GR', cls:'Warrior',   color:'#B8860B', accent:'#FFD700', hair:'#C8A000',
+    hp:125,mp:45,atk:28,def:16,spd:7, lore:'Invincible Greek warrior of Troy.',
+    skills:[{n:'Spear of Troy',dmg:38,mp:0,rng:1,t:'phys',d:'Mighty thrust'},{n:'Achilles Rush',dmg:50,mp:18,rng:3,t:'phys',d:'Lightning charge'},{n:'Rage of Battle',dmg:0,mp:22,rng:0,t:'buff',d:'ATK +30% 3 turns'},{n:'Divine Fury',dmg:70,mp:35,rng:2,t:'phys',d:'Unstoppable assault'}]},
+  { id:'odysseus', name:'Odysseus',  myth:'GR', cls:'Assassin',  color:'#1E90FF', accent:'#87CEEB', hair:'#3D2000',
+    hp:90,mp:85,atk:27,def:12,spd:8, lore:'Cunning hero of the Odyssey.',
+    skills:[{n:'Cunning Strike',dmg:33,mp:0,rng:1,t:'phys',d:'Quick hit'},{n:'Trojan Trick',dmg:0,mp:18,rng:3,t:'debuff',d:'Confuse foes'},{n:'Sea Voyage',dmg:45,mp:20,rng:4,t:'phys',d:'Dash through enemies'},{n:'Hero\'s Cunning',dmg:62,mp:30,rng:3,t:'phys',d:'Clever fatal strike'}]},
+  { id:'heracles', name:'Heracles',  myth:'GR', cls:'Warrior',   color:'#CD853F', accent:'#F5DEB3', hair:'#8B4513',
+    hp:160,mp:40,atk:30,def:20,spd:4, lore:'Strongest hero of all Greece.',
+    skills:[{n:'Nemean Slam',dmg:44,mp:0,rng:1,t:'phys',d:'Massive crush'},{n:'Hydra Blood',dmg:55,mp:25,rng:3,t:'phys',d:'Toxic burst'},{n:'12 Labors',dmg:0,mp:30,rng:0,t:'buff',d:'All stats +20%'},{n:'God Strength',dmg:85,mp:40,rng:2,t:'phys',d:'Earth-shattering blow'}]},
+  { id:'atalanta', name:'Atalanta',  myth:'GR', cls:'Assassin',  color:'#228B22', accent:'#90EE90', hair:'#8B3A0A',
+    hp:85,mp:88,atk:29,def:11,spd:9, lore:'Fastest huntress of Greece.',
+    skills:[{n:'Arrow Shot',dmg:35,mp:0,rng:4,t:'phys',d:'Ranged arrow'},{n:'Huntress Dash',dmg:42,mp:16,rng:3,t:'phys',d:'Rapid pursuit'},{n:'Poison Arrow',dmg:28,mp:18,rng:4,t:'debuff',d:'Poison DoT 3 turns'},{n:'Golden Arrow',dmg:68,mp:32,rng:5,t:'phys',d:'Perfect shot, ignores DEF'}]},
+  { id:'circe',   name:'Circe',      myth:'GR', cls:'Mage',      color:'#8B008B', accent:'#DA70D6', hair:'#4B0082',
+    hp:75,mp:145,atk:14,def:9,spd:5, lore:'Powerful sorceress of Aeaea.',
+    skills:[{n:'Hex Bolt',dmg:38,mp:10,rng:5,t:'magic',d:'Cursed bolt'},{n:'Transform',dmg:0,mp:22,rng:3,t:'debuff',d:'Enemy ATK -40%'},{n:"Witch's Brew",dmg:0,mp:25,rng:2,t:'heal',d:'Heal team 35HP'},{n:'Forbidden Magic',dmg:82,mp:42,rng:4,t:'magic',d:'Catastrophic hex'}]},
+  { id:'theseus', name:'Theseus',    myth:'GR', cls:'Warrior',   color:'#4169E1', accent:'#6495ED', hair:'#1A1A4A',
+    hp:120,mp:50,atk:25,def:18,spd:6, lore:'Slayer of the Minotaur.',
+    skills:[{n:'Labyrinth Cut',dmg:36,mp:0,rng:1,t:'phys',d:'Precise blade'},{n:'Bull Rush',dmg:48,mp:20,rng:2,t:'phys',d:'Charging tackle'},{n:'Aegean Wind',dmg:0,mp:18,rng:3,t:'buff',d:'SPD +25%'},{n:'Minotaur Slay',dmg:74,mp:35,rng:2,t:'phys',d:'Monster slayer strike'}]},
+  { id:'medea',   name:'Medea',      myth:'GR', cls:'Summoner',  color:'#DC143C', accent:'#FF69B4', hair:'#0D0D1A',
+    hp:80,mp:120,atk:14,def:10,spd:6, lore:'Sorceress who commands mythic beasts.',
+    skills:[{n:'Blood Magic',dmg:32,mp:8,rng:3,t:'magic',d:'Dark bolt'},{n:'Summon Dragon',dmg:55,mp:30,rng:4,t:'summon',d:'Dragon ally'},{n:'Witch Heal',dmg:0,mp:22,rng:2,t:'heal',d:'Dark healing +45HP'},{n:'Colchian Army',dmg:60,mp:42,rng:4,t:'summon',d:'Army of warriors'}]},
+  { id:'helen',   name:'Helen',      myth:'GR', cls:'Protector', color:'#FFD700', accent:'#FFF0AA', hair:'#C8A840',
+    hp:110,mp:80,atk:16,def:22,spd:5, lore:'Face that launched a thousand ships.',
+    skills:[{n:'Grace Strike',dmg:22,mp:0,rng:1,t:'phys',d:'Elegant hit'},{n:'Trojan Aura',dmg:0,mp:20,rng:3,t:'buff',d:'Team DEF +25%'},{n:'Golden Heal',dmg:0,mp:25,rng:3,t:'heal',d:'Restore 50HP ally'},{n:'Face of War',dmg:45,mp:32,rng:4,t:'magic',d:'Paralyze all foes'}]},
+  { id:'perseus', name:'Perseus',    myth:'GR', cls:'Warrior',   color:'#C0C0C0', accent:'#E8E8E8', hair:'#5C4A20',
+    hp:118,mp:55,atk:26,def:17,spd:7, lore:'Slayer of Medusa, son of Zeus.',
+    skills:[{n:'Harpe Slash',dmg:36,mp:0,rng:1,t:'phys',d:'Sickle sword'},{n:'Medusa Gaze',dmg:0,mp:25,rng:3,t:'debuff',d:'Petrify enemy 2 turns'},{n:'Winged Flight',dmg:42,mp:18,rng:4,t:'phys',d:'Air assault'},{n:'God\'s Favor',dmg:72,mp:36,rng:2,t:'phys',d:'Divine strike'}]},
+  { id:'bello',   name:'Bellerophon',myth:'GR', cls:'Summoner',  color:'#1E90FF', accent:'#87CEEB', hair:'#4A3000',
+    hp:95,mp:110,atk:18,def:14,spd:7, lore:'Rider of Pegasus, slayer of Chimera.',
+    skills:[{n:'Lance Drop',dmg:34,mp:0,rng:3,t:'phys',d:'Aerial spear'},{n:'Summon Pegasus',dmg:45,mp:28,rng:4,t:'summon',d:'Pegasus ally'},{n:'Chimera Bane',dmg:58,mp:25,rng:4,t:'magic',d:'Monster bane'},{n:'Sky Assault',dmg:70,mp:40,rng:5,t:'summon',d:'Aerial barrage'}]},
+];
+
+// ═══════════════════════════════════════
+// MONSTERS
+// ═══════════════════════════════════════
+const MONSTERS = [
+  // Philippine
+  { name:'Aswang',     color:'#8B0000', accent:'#cc2222', ai:'aggressive', hp:45, atk:14, def:4,  xp:25, gold:[5,15], special:'vampire' },
+  { name:'Manananggal',color:'#4B0082', accent:'#8B00FF', ai:'flying',     hp:55, atk:18, def:3,  xp:32, gold:[8,20], special:'rend' },
+  { name:'Tikbalang',  color:'#8B4513', accent:'#DEB887', ai:'aggressive', hp:70, atk:20, def:8,  xp:40, gold:[10,25] },
+  { name:'Kapre',      color:'#2F4F2F', accent:'#556B2F', ai:'tank',       hp:100,atk:22, def:12, xp:55, gold:[12,30] },
+  { name:'Sigbin',     color:'#5C3317', accent:'#8B4513', ai:'pack',       hp:35, atk:12, def:2,  xp:18, gold:[3,12] },
+  { name:'Wakwak',     color:'#1C1C1C', accent:'#555555', ai:'flying',     hp:40, atk:16, def:3,  xp:22, gold:[5,15] },
+  { name:'Nuno',       color:'#8B6914', accent:'#DAA520', ai:'patrol',     hp:30, atk:10, def:5,  xp:15, gold:[4,10] },
+  { name:'Dalaketnon', color:'#6B0000', accent:'#8B0000', ai:'mage',       hp:60, atk:25, def:5,  xp:38, gold:[8,22], special:'curse' },
+  { name:'Santelmo',   color:'#FF4500', accent:'#FFD700', ai:'flying',     hp:50, atk:22, def:2,  xp:30, gold:[7,18], special:'burn' },
+  { name:'Manticore',  color:'#8B0000', accent:'#FFD700', ai:'aggressive', hp:80, atk:26, def:10, xp:50, gold:[15,35] },
+  // Greek
+  { name:'Skeleton',   color:'#C8C8C8', accent:'#888888', ai:'patrol',     hp:35, atk:12, def:6,  xp:18, gold:[3,12] },
+  { name:'Harpy',      color:'#8B7355', accent:'#D2B48C', ai:'flying',     hp:45, atk:18, def:4,  xp:26, gold:[6,16] },
+  { name:'Satyr',      color:'#8B4513', accent:'#D2691E', ai:'aggressive', hp:50, atk:16, def:5,  xp:28, gold:[5,15] },
+  { name:'Gorgon',     color:'#2E8B57', accent:'#00FF7F', ai:'mage',       hp:65, atk:22, def:7,  xp:40, gold:[10,25], special:'petrify' },
+  { name:'Siren',      color:'#4169E1', accent:'#87CEEB', ai:'mage',       hp:55, atk:20, def:4,  xp:35, gold:[8,20], special:'charm' },
+  { name:'Cyclops',    color:'#708090', accent:'#A9A9A9', ai:'tank',       hp:110,atk:28, def:14, xp:60, gold:[14,32] },
+  { name:'Chimera',    color:'#8B0000', accent:'#FFD700', ai:'aggressive', hp:90, atk:30, def:10, xp:55, gold:[12,30], special:'fire' },
+  { name:'HellHound',  color:'#1C1C1C', accent:'#FF4500', ai:'pack',       hp:42, atk:20, def:5,  xp:24, gold:[5,14] },
+  { name:'Hydra Head', color:'#006400', accent:'#00FF00', ai:'defensive',  hp:55, atk:18, def:8,  xp:32, gold:[8,20], special:'regen' },
+  { name:'Minotaur',   color:'#5C3317', accent:'#DEB887', ai:'tank',       hp:95, atk:26, def:12, xp:52, gold:[12,28] },
+];
+
+// ═══════════════════════════════════════
+// BOSSES
+// ═══════════════════════════════════════
+const BOSSES = [
+  { name:'Queen Manananggal', color:'#6B0000', accent:'#FF1493', hp:500, atk:35, def:15, xp:300, gold:[80,120],
+    lore:'The undead queen rises with razor wings.\nShe drains life from sleeping heroes.', phases:2 },
+  { name:'Great Bakunawa',    color:'#006400', accent:'#00FF7F', hp:650, atk:40, def:18, xp:400, gold:[100,150],
+    lore:'The moon-eating serpent awakens.\nSeven moons have been swallowed.', phases:3 },
+  { name:'Lord Hades',        color:'#1C1C1C', accent:'#8B00FF', hp:750, atk:45, def:22, xp:500, gold:[120,180],
+    lore:'The god of the underworld descends.\nDeath follows in his wake.', phases:3 },
+  { name:'Typhon the Titan',  color:'#4B0000', accent:'#FF4500', hp:900, atk:55, def:28, xp:600, gold:[150,220],
+    lore:'The father of all monsters erupts.\nHundred serpent heads roar in unison.', phases:4 },
+  { name:'Bakunawa Reborn',   color:'#8B0000', accent:'#FFD700', hp:1100, atk:65, def:35, xp:800, gold:[200,300],
+    lore:'The ancient devourer ascends.\nNot even the gods can stop it now.', phases:4 },
+];
+
+// ═══════════════════════════════════════
+// PIXEL RENDERER
+// ═══════════════════════════════════════
+const PX = {
+  draw(ctx, spr, x, y, sc=1) {
+    const { px, pal, w, h } = spr;
+    for (let r=0;r<h;r++) for (let c=0;c<w;c++) {
+      const ci = px[r*w+c]; if (!ci) continue;
+      ctx.fillStyle = pal[ci];
+      ctx.fillRect(x+c*sc, y+r*sc, sc, sc);
+    }
+  },
+  // 12x16 chibi sprite
+  charSprite(color, accent, cls, hair='#5C3317') {
+    const S = {
+      Warrior:[
+        0,0,0,2,2,2,2,2,0,0,0,0,  0,0,2,2,5,2,2,2,2,0,0,0,  0,2,2,2,2,2,2,2,2,2,0,0,
+        0,0,4,3,3,3,3,3,4,0,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,  0,4,3,4,3,3,3,4,3,4,0,0,
+        0,4,3,3,5,3,5,3,3,4,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,  4,1,1,1,1,1,1,1,1,1,4,0,
+        0,1,2,1,1,5,1,1,2,1,0,0,  0,1,1,2,1,1,1,2,1,8,0,0,  0,1,2,2,2,2,2,2,1,8,0,0,
+        0,0,1,1,4,0,4,1,1,0,0,0,  0,0,1,1,0,0,0,1,1,0,0,0,  0,0,8,8,0,0,0,8,8,0,0,0,
+        0,4,8,8,4,0,4,8,8,4,0,0,
+      ],
+      Mage:[
+        0,0,0,0,2,2,0,0,0,0,0,0,  0,0,0,2,2,2,2,0,0,0,0,0,  0,0,2,2,2,2,2,2,0,0,0,0,
+        0,2,2,2,2,2,2,2,2,2,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,
+        0,4,3,4,3,3,3,4,3,4,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,
+        0,2,1,1,1,1,1,1,1,2,0,0,  5,1,1,2,1,1,1,2,1,1,5,0,  0,1,1,1,2,1,2,1,1,1,0,0,
+        0,0,1,1,1,1,1,1,1,0,0,0,  0,2,0,1,1,1,1,1,0,2,0,0,  0,2,0,0,1,1,1,0,0,2,0,0,
+        0,2,0,0,0,4,0,0,0,2,0,0,
+      ],
+      Assassin:[
+        0,0,0,1,1,1,1,0,0,0,0,0,  0,0,1,1,4,1,1,1,0,0,0,0,  0,1,1,1,1,1,1,1,1,0,0,0,
+        0,0,4,3,3,3,3,3,4,0,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,  0,4,4,4,3,3,3,4,4,4,0,0,
+        0,4,1,1,1,1,1,1,1,4,0,0,  0,0,4,1,4,3,4,1,4,0,0,0,  2,1,1,1,1,1,1,1,1,1,2,0,
+        0,1,2,1,4,1,4,1,2,1,0,0,  0,1,1,2,1,1,1,2,1,1,0,0,  0,4,2,2,2,2,2,2,2,4,0,0,
+        0,0,1,1,0,0,0,1,1,0,0,0,  0,0,1,1,0,0,0,1,1,0,0,0,  0,0,8,8,0,0,0,8,8,0,0,0,
+        0,4,8,8,4,0,4,8,8,4,0,0,
+      ],
+      Protector:[
+        0,2,0,2,5,2,5,2,0,2,0,0,  0,2,2,2,2,2,2,2,2,0,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,
+        0,4,3,3,3,3,3,3,3,4,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,  0,4,3,4,3,3,3,4,3,4,0,0,
+        0,4,3,3,5,3,5,3,3,4,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,  2,2,1,1,1,1,1,1,1,2,2,0,
+        2,1,5,1,1,1,1,1,5,1,2,0,  2,5,1,2,1,1,1,2,1,5,0,0,  0,2,1,1,2,2,2,1,1,2,0,0,
+        0,0,1,1,4,0,4,1,1,0,0,0,  0,0,1,1,0,0,0,1,1,0,0,0,  0,0,2,2,0,0,0,2,2,0,0,0,
+        0,4,2,2,4,0,4,2,2,4,0,0,
+      ],
+      Summoner:[
+        0,2,0,0,0,2,0,0,0,2,0,0,  0,0,0,1,1,1,1,0,0,0,0,0,  0,0,1,1,2,1,2,1,0,0,0,0,
+        0,1,1,1,1,1,1,1,1,0,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,
+        0,4,2,4,3,3,3,4,2,4,0,0,  0,4,3,3,3,3,3,3,3,4,0,0,  0,0,4,3,3,3,3,3,4,0,0,0,
+        2,1,1,1,2,1,2,1,1,1,2,0,  0,1,2,1,1,1,1,1,2,1,0,0,  0,2,1,2,1,1,1,2,1,2,0,0,
+        0,0,1,1,1,1,1,1,1,0,0,0,  0,2,1,1,1,1,1,1,1,2,0,0,  0,0,2,1,1,1,1,1,2,0,0,0,
+        0,0,0,2,4,4,4,2,0,0,0,0,
+      ],
+    };
+    const px = S[cls] || S.Warrior;
+    return { px, pal:['',color,accent,'#F5C5A3','#1a1a2a','#FFFFFF',hair,'#C68642','#3d2b1a'], w:12, h:16 };
+  },
+  monsterSprite(color, accent, ai) {
+    const S = {
+      aggressive:[0,0,0,1,1,1,1,0,0,0, 0,0,1,2,1,1,2,1,0,0, 0,1,1,1,4,4,1,1,1,0, 1,2,1,4,1,1,4,1,2,1, 1,1,1,1,1,1,1,1,1,1, 1,2,1,1,2,2,1,1,2,1, 0,1,1,1,1,1,1,1,1,0, 0,0,1,2,0,0,2,1,0,0, 0,0,1,0,0,0,0,1,0,0, 0,0,1,0,0,0,0,1,0,0],
+      flying:    [1,0,1,0,0,0,1,0,1,0, 1,1,1,0,0,0,1,1,1,0, 2,1,2,1,1,1,2,1,2,0, 0,1,1,1,1,1,1,1,0,0, 0,0,2,1,2,1,2,0,0,0, 0,0,1,4,1,4,1,0,0,0, 0,0,0,1,1,1,0,0,0,0, 0,0,1,0,0,0,1,0,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0],
+      tank:      [0,0,1,1,1,1,1,1,0,0, 0,1,2,1,1,1,1,2,1,0, 1,1,1,4,1,1,4,1,1,1, 1,2,1,1,1,1,1,1,2,1, 1,1,1,1,2,2,1,1,1,1, 1,2,1,1,1,1,1,1,2,1, 1,1,1,1,1,1,1,1,1,1, 0,1,2,1,0,0,1,2,1,0, 0,0,1,1,0,0,1,1,0,0, 0,0,1,1,0,0,1,1,0,0],
+      mage:      [0,0,0,2,2,2,0,0,0,0, 0,0,2,2,1,2,2,0,0,0, 0,2,1,1,1,1,1,2,0,0, 0,1,4,1,2,2,1,4,1,0, 0,1,1,1,1,1,1,1,1,0, 0,2,1,2,1,1,2,1,2,0, 0,0,1,1,2,2,1,1,0,0, 0,2,0,1,1,1,1,0,2,0, 0,0,0,0,2,2,0,0,0,0, 0,0,0,0,0,0,0,0,0,0],
+      pack:      [0,0,2,1,1,1,1,2,0,0, 0,1,1,1,4,4,1,1,1,0, 1,1,4,1,1,1,1,4,1,1, 1,2,1,1,1,1,1,1,2,1, 1,1,1,2,1,1,2,1,1,1, 0,1,1,1,1,1,1,1,1,0, 0,0,1,0,1,1,0,1,0,0, 0,0,1,0,0,0,0,1,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0],
+      patrol:    [0,0,0,1,1,1,1,0,0,0, 0,0,1,2,1,1,2,1,0,0, 0,1,1,1,1,1,1,1,1,0, 1,1,4,1,2,2,1,4,1,1, 1,2,1,1,1,1,1,1,2,1, 0,1,1,2,1,1,2,1,1,0, 0,0,1,1,1,1,1,1,0,0, 0,0,1,0,1,1,0,1,0,0, 0,0,1,0,0,0,0,1,0,0, 0,0,0,0,0,0,0,0,0,0],
+      defensive: [0,2,1,1,2,2,1,1,2,0, 2,1,1,4,1,1,4,1,1,2, 1,1,4,1,1,1,1,4,1,1, 1,2,1,1,2,2,1,1,2,1, 2,1,1,1,1,1,1,1,1,2, 1,2,1,2,1,1,2,1,2,1, 0,1,1,1,1,1,1,1,1,0, 0,0,1,0,0,0,0,1,0,0, 0,0,1,0,0,0,0,1,0,0, 0,0,0,0,0,0,0,0,0,0],
+    };
+    const px = S[ai] || S.aggressive;
+    return { px, pal:['',color,accent,'#F5C5A3','#1a1a2a'], w:10, h:10 };
+  },
+  drawOnCanvas(canvas, char, sc=4) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const grd = ctx.createRadialGradient(canvas.width/2,canvas.height*.6,2,canvas.width/2,canvas.height*.6,canvas.width*.7);
+    grd.addColorStop(0, char.color+'55'); grd.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grd; ctx.fillRect(0,0,canvas.width,canvas.height);
+    const spr = PX.charSprite(char.color, char.accent, char.cls, char.hair);
+    const ox = Math.floor((canvas.width - spr.w*sc)/2);
+    const oy = Math.floor((canvas.height - spr.h*sc)/2);
+    PX.draw(ctx, spr, ox, oy, sc);
+  },
+};
+
+// ═══════════════════════════════════════
+// A* PATHFINDING
+// ═══════════════════════════════════════
+function astar(map, sx, sy, ex, ey, maxDist=40) {
+  if (sx===ex && sy===ey) return [];
+  const key = (x,y) => x*1000+y;
+  const h = (x,y) => Math.abs(x-ex)+Math.abs(y-ey);
+  const open = [{x:sx,y:sy,f:h(sx,sy),g:0}];
+  const g = {}; const from = {};
+  g[key(sx,sy)]=0;
+  while (open.length) {
+    open.sort((a,b)=>a.f-b.f);
+    const cur = open.shift();
+    if (cur.x===ex && cur.y===ey) {
+      const path=[]; let ck=key(cur.x,cur.y);
+      while (from[ck]) { const [px,py]=from[ck].split(',').map(Number); path.unshift({x:px,y:py}); ck=key(px,py); }
+      path.push({x:ex,y:ey});
+      return path;
+    }
+    const nbrs=[{x:cur.x+1,y:cur.y},{x:cur.x-1,y:cur.y},{x:cur.x,y:cur.y+1},{x:cur.x,y:cur.y-1}];
+    for (const n of nbrs) {
+      if (n.x<0||n.y<0||n.x>=MW||n.y>=MH) continue;
+      const t = map[n.y]?.[n.x]; if (t===T.WALL) continue;
+      const ng = (g[key(cur.x,cur.y)]||0)+1;
+      if (ng>maxDist) continue;
+      if (ng < (g[key(n.x,n.y)]??Infinity)) {
+        g[key(n.x,n.y)]=ng; from[key(n.x,n.y)]=`${cur.x},${cur.y}`;
+        open.push({x:n.x,y:n.y,f:ng+h(n.x,n.y),g:ng});
+      }
+    }
+  }
+  return [];
+}
+
+// ═══════════════════════════════════════
+// MAP GENERATION
+// ═══════════════════════════════════════
+function genMap(floor, isPvP) {
+  const map = Array.from({length:MH},()=>Array(MW).fill(T.WALL));
+  const rooms = [];
+
+  // More rooms = more content
+  const targetRooms = isPvP ? 12 : Math.min(6+floor*2, 18);
+
+  for (let i=0; i<60; i++) {
+    const rw=4+Math.floor(Math.random()*6), rh=3+Math.floor(Math.random()*5);
+    const rx=1+Math.floor(Math.random()*(MW-rw-2));
+    const ry=1+Math.floor(Math.random()*(MH-rh-2));
+    let ok=true;
+    for (const r of rooms) {
+      if (rx<r.x+r.w+2&&rx+rw+2>r.x&&ry<r.y+r.h+2&&ry+rh+2>r.y){ok=false;break;}
+    }
+    if (!ok) continue;
+    for (let y=ry;y<ry+rh;y++) for (let x=rx;x<rx+rw;x++) map[y][x]=T.FLOOR;
+    rooms.push({x:rx,y:ry,w:rw,h:rh,cx:Math.floor(rx+rw/2),cy:Math.floor(ry+rh/2),cleared:false,isBoss:false,monsters:[]});
+    if (rooms.length >= targetRooms) break;
+  }
+  if (rooms.length<3) return genMap(floor, isPvP); // retry
+
+  // Connect rooms
+  for (let i=1;i<rooms.length;i++) {
+    const a=rooms[i-1],b=rooms[i];
+    let x=a.cx,y=a.cy;
+    while(x!==b.cx){map[y][x]=T.FLOOR;x+=x<b.cx?1:-1;}
+    while(y!==b.cy){map[y][x]=T.FLOOR;y+=y<b.cy?1:-1;}
+    // Add doors
+    map[a.cy][a.cx+Math.sign(b.cx-a.cx)]=T.FLOOR;
+  }
+
+  // Add extra cross-connections for variety
+  for (let i=0;i<rooms.length;i++) {
+    const j=(i+2)%rooms.length;
+    if (Math.random()<0.4) {
+      const a=rooms[i],b=rooms[j];
+      let x=a.cx,y=a.cy;
+      while(x!==b.cx){map[y][x]=T.FLOOR;x+=x<b.cx?1:-1;}
+      while(y!==b.cy){map[y][x]=T.FLOOR;y+=y<b.cy?1:-1;}
+    }
+  }
+
+  if (isPvP) {
+    // PvP: bases at top and bottom
+    const topRoom = rooms.reduce((a,b)=>a.cy<b.cy?a:b);
+    const botRoom = rooms.reduce((a,b)=>a.cy>b.cy?a:b);
+    topRoom.isRedBase=true; botRoom.isBlueBase=true;
+    map[topRoom.cy][topRoom.cx]=T.BASE_RED;
+    map[topRoom.cy+1][topRoom.cx]=T.CRYSTAL_RED;
+    map[botRoom.cy][botRoom.cx]=T.BASE_BLUE;
+    map[botRoom.cy+1][botRoom.cx]=T.CRYSTAL_BLUE;
+    // Scatter many treasures
+    for (const r of rooms) {
+      if (!r.isRedBase && !r.isBlueBase && Math.random()<0.7) {
+        map[r.cy][r.cx]=T.CHEST;
+      }
+    }
+  } else {
+    // Boss in last room
+    rooms[rooms.length-1].isBoss=true;
+    const bR=rooms[rooms.length-1];
+    map[bR.cy][bR.cx]=T.STAIRS;
+    // Lots of chests
+    for (let i=1;i<rooms.length-1;i++) {
+      const r=rooms[i];
+      const nChests = Math.random()<0.6?2:1;
+      for (let c=0;c<nChests;c++) {
+        const cx=r.x+1+Math.floor(Math.random()*(r.w-2));
+        const cy=r.y+1+Math.floor(Math.random()*(r.h-2));
+        map[cy][cx]=T.CHEST;
+      }
+    }
+    // Water patches
+    for (let i=0;i<8;i++) {
+      const x=2+Math.floor(Math.random()*(MW-4));
+      const y=2+Math.floor(Math.random()*(MH-4));
+      if (map[y][x]===T.FLOOR) {
+        map[y][x]=T.WATER;
+        if (map[y][x+1]===T.FLOOR) map[y][x+1]=T.WATER;
+        if (map[y+1]&&map[y+1][x]===T.FLOOR) map[y+1][x]=T.WATER;
+      }
+    }
+  }
+
+  return { map, rooms };
+}
+
+function spawnEnemies(rooms, floor, diff, isPvP) {
+  const enemies = [];
+  const mult = {normal:1,hard:1.5,mythic:2.2}[diff]||1;
+  const floorMult = 1 + (floor-1)*0.2;
+  let eid=0;
+
+  for (const r of rooms) {
+    if (r.isRedBase||r.isBlueBase) continue;
+    const count = r.isBoss ? 1 : (isPvP ? 1+Math.floor(Math.random()*3) : 2+Math.floor(Math.random()*4));
+    const pool = r.isBoss ? BOSSES : MONSTERS;
+    // Pick enemies from pool
+    const picks = r.isBoss
+      ? [BOSSES[Math.min(floor-1, BOSSES.length-1)]]
+      : Array.from({length:count},()=>pool[Math.floor(Math.random()*pool.length)]);
+
+    for (let i=0;i<picks.length;i++) {
+      const base = picks[i];
+      const ex = r.x+1+Math.floor(Math.random()*(r.w-2));
+      const ey = r.y+1+Math.floor(Math.random()*(r.h-2));
+      const isBoss = !!r.isBoss;
+      enemies.push({
+        id: eid++,
+        name: base.name,
+        color: base.color, accent: base.accent,
+        ai: base.ai || 'aggressive',
+        maxHp: Math.round((base.hp||50) * mult * floorMult),
+        hp: Math.round((base.hp||50) * mult * floorMult),
+        atk: Math.round((base.atk||12) * mult * floorMult),
+        def: Math.round((base.def||5) * mult),
+        xp: base.xp||20, gold: base.gold||[5,15],
+        special: base.special,
+        isBoss, phases: base.phases||1, phase:1,
+        lore: base.lore,
+        x:ex, y:ey,
+        path:[], pathTimer:0,
+        sprite: PX.monsterSprite(base.color, base.accent, base.ai||'aggressive'),
+        team: isPvP ? (Math.random()<0.5?'red':'blue') : 'enemy',
+      });
+    }
+  }
+  return enemies;
+}
+
+// ═══════════════════════════════════════
+// GAME SETUP
+// ═══════════════════════════════════════
+let animId=null;
+
+function buildGame() {
+  const isPvP = G.mode==='pvp';
+  const { map, rooms } = genMap(G.floor, isPvP);
+  G.map=map; G.rooms=rooms;
+
+  // Spawn enemies
+  G.enemies = spawnEnemies(rooms, G.floor, G.diff, isPvP);
+
+  // Player setup
+  if (G.hotseat.isHotseat) {
+    G.players = G.hotseat.players.map((hp,i)=>{
+      const base = CHARS[hp.charIdx];
+      const spawnRoom = rooms[i % rooms.length];
+      return mkPlayer(base, hp.name, i, spawnRoom.cx, spawnRoom.cy, i<2?'red':'blue');
+    });
+  } else {
+    const base = G.selectedChar || CHARS[0];
+    G.players = [mkPlayer(base, G.playerName||'Hero', 0, rooms[0].cx, rooms[0].cy, 'red')];
+  }
+
+  G.camera.x = Math.max(0, G.players[0].x*TS - canvas().width/2);
+  G.camera.y = Math.max(0, G.players[0].y*TS - canvas().height/2);
+  G.pvp = { redScore:0, blueScore:0, redCrystalHp:400, blueCrystalHp:400 };
+  G.particles=[]; G.dmgNums=[];
+  updateHUD(); updateABar();
+}
+
+function mkPlayer(base, name, idx, x, y, team='red') {
+  return {
+    id: `p${idx}`, name, team, idx,
+    color:base.color, accent:base.accent, hair:base.hair,
+    cls: base.cls,
+    maxHp:base.hp, hp:base.hp,
+    maxMp:base.mp, mp:base.mp,
+    atk:base.atk, def:base.def, spd:base.spd,
+    level:1, xp:0, xpNext:100,
+    skills: base.skills,
+    cds:[0,0,0,0,0],
+    buffs:[],
+    x, y,
+    pathQ:[],
+    sprite: PX.charSprite(base.color, base.accent, base.cls, base.hair),
+    // for PvP
+    carrying:0, // treasures carried
+    _moveTimer:0,
+    gold:0,
+  };
+}
+
+// ═══════════════════════════════════════
+// REAL-TIME GAME LOOP (no turn waiting!)
+// ═══════════════════════════════════════
+const MOVE_DELAY = 8; // frames between key-held moves
+const SKILL_CD_BASE = 45; // global skill cooldown in frames
+
+function startLoop() {
+  if (animId) cancelAnimationFrame(animId);
+  Audio.startBGM();
+  const loop = () => {
+    G.tick++;
+    updateGame();
+    renderGame();
+    animId=requestAnimationFrame(loop);
+  };
+  animId=requestAnimationFrame(loop);
+}
+
+function stopLoop() {
+  if (animId) { cancelAnimationFrame(animId); animId=null; }
+  Audio.stopBGM();
+}
+
+// ─────────────────────────────────────
+// UPDATE
+// ─────────────────────────────────────
+function updateGame() {
+  // particles
+  G.particles = G.particles.filter(p=>{
+    p.life--; p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; return p.life>0;
+  });
+  G.dmgNums = G.dmgNums.filter(d=>{ d.life--; d.y-=.8; return d.life>0; });
+
+  // Players
+  const hotseatIdx = G.hotseat.isHotseat ? G.hotseat.currentIdx : 0;
+  for (let pi=0; pi<G.players.length; pi++) {
+    const p = G.players[pi];
+    if (p.hp<=0) continue;
+
+    // Only active hotseat player gets keyboard control
+    const isActive = !G.hotseat.isHotseat || pi===hotseatIdx;
+
+    if (isActive) {
+      // Continuous WASD movement
+      p._moveTimer = (p._moveTimer||0)+1;
+      if (p._moveTimer >= MOVE_DELAY) {
+        p._moveTimer = 0;
+        const mv = getMovDir();
+        if (mv) tryMove(p, mv.x, mv.y);
+      }
+      // Click pathfinding
+      if (p.pathQ && p.pathQ.length>0 && G.tick%3===0) {
+        const nxt=p.pathQ[0];
+        const blocked=G.players.some(op=>op.hp>0&&op.x===nxt.x&&op.y===nxt.y)
+                    ||G.enemies.some(e=>e.hp>0&&e.x===nxt.x&&e.y===nxt.y);
+        if (blocked) { p.pathQ=[]; }
+        else { p.x=nxt.x; p.y=nxt.y; p.pathQ.shift(); checkTile(p); }
+      }
+    }
+
+    // Camera follows active player
+    if (pi===hotseatIdx || G.players.length===1) {
+      G.camera.x = Math.max(0,Math.min(p.x*TS-canvas().width/2,  MW*TS-canvas().width));
+      G.camera.y = Math.max(0,Math.min(p.y*TS-canvas().height/2, MH*TS-canvas().height));
+    }
+
+    // Tick skill cooldowns
+    for (let i=0;i<p.cds.length;i++) if (p.cds[i]>0) p.cds[i]--;
+    // MP regen
+    if (G.tick%90===0) p.mp=Math.min(p.maxMp,p.mp+3);
+    // Near-base heal in PvP
+    if (G.mode==='pvp' && G.tick%60===0) {
+      const near = G.map[p.y]?.[p.x];
+      if ((p.team==='red'&&near===T.BASE_RED)||(p.team==='blue'&&near===T.BASE_BLUE)) {
+        p.hp=Math.min(p.maxHp,p.hp+5);
+      }
+    }
+  }
+
+  // AI enemies
+  if (G.tick%18===0) updateEnemyAI();
+
+  // Update turn indicator
+  updateTurnInd();
+  updateHUD();
+  updateABar();
+}
+
+function getMovDir() {
+  const k=G.keys;
+  if (k['w']||k['W']||k['ArrowUp'])    return {x:0,y:-1};
+  if (k['s']||k['S']||k['ArrowDown'])  return {x:0,y:1};
+  if (k['a']||k['A']||k['ArrowLeft'])  return {x:-1,y:0};
+  if (k['d']||k['D']||k['ArrowRight']) return {x:1,y:0};
+  return null;
+}
+
+function tryMove(p, dx, dy) {
+  const nx=p.x+dx, ny=p.y+dy;
+  if (nx<0||ny<0||nx>=MW||ny>=MH) return;
+  const tile=G.map[ny]?.[nx];
+  if (tile===T.WALL) return;
+
+  // Check enemy on tile
+  const enemy=G.enemies.find(e=>e.hp>0&&e.x===nx&&e.y===ny);
+  if (enemy) {
+    // Auto-attack on bump
+    if (G.mode!=='pvp'||enemy.team!==p.team) {
+      doAttack(p, enemy);
+    }
+    return;
+  }
+  // Check ally player blocking
+  if (G.players.some(op=>op.hp>0&&op!==p&&op.x===nx&&op.y===ny)) return;
+
+  p.x=nx; p.y=ny;
+  p.pathQ=[];
+  checkTile(p);
+}
+
+function checkTile(p) {
+  const tile=G.map[p.y]?.[p.x];
+  if (tile===T.CHEST) {
+    G.map[p.y][p.x]=T.FLOOR;
+    openChest(p);
+  } else if (tile===T.STAIRS) {
+    if (G.mode!=='pvp') {
+      G.floor++;
+      log('🔽 Descending to floor '+G.floor+'...','log-sys');
+      showNotif('Floor '+G.floor+' — Deeper!');
+      setTimeout(()=>{ buildGame(); updateHUD(); },300);
+    }
+  } else if (tile===T.CRYSTAL_RED && G.mode==='pvp' && p.team==='blue') {
+    G.pvp.redCrystalHp-=15;
+    log('💠 Blue team hits Red Crystal! ('+G.pvp.redCrystalHp+' HP)','log-dmg');
+    if (G.pvp.redCrystalHp<=0) endPvP('blue');
+  } else if (tile===T.CRYSTAL_BLUE && G.mode==='pvp' && p.team==='red') {
+    G.pvp.blueCrystalHp-=15;
+    log('💠 Red team hits Blue Crystal! ('+G.pvp.blueCrystalHp+' HP)','log-dmg');
+    if (G.pvp.blueCrystalHp<=0) endPvP('red');
+  } else if (tile===T.BASE_BLUE && G.mode==='pvp' && p.team==='red' && p.carrying>0) {
+    G.pvp.redScore+=p.carrying;
+    log('💎 Red deposits '+p.carrying+' treasures! Total:'+G.pvp.redScore,'log-loot');
+    p.carrying=0;
+    if (G.pvp.redScore>=5) endPvP('red');
+  } else if (tile===T.BASE_RED && G.mode==='pvp' && p.team==='blue' && p.carrying>0) {
+    G.pvp.blueScore+=p.carrying;
+    log('💎 Blue deposits '+p.carrying+' treasures! Total:'+G.pvp.blueScore,'log-loot');
+    p.carrying=0;
+    if (G.pvp.blueScore>=5) endPvP('blue');
+  }
+
+  // Auto-trigger nearby enemy combat message
+  const nearEnemy = G.enemies.find(e=>e.hp>0&&Math.abs(e.x-p.x)+Math.abs(e.y-p.y)<=3);
+  if (nearEnemy && !G.combatActive) {
+    G.combatActive=true;
+    log('⚔ Enemies nearby!','log-sys');
+  }
+}
+
+// ─────────────────────────────────────
+// COMBAT
+// ─────────────────────────────────────
+function doAttack(attacker, target) {
+  const crit = Math.random()<0.15;
+  let dmg = Math.max(1, attacker.atk - target.def + Math.floor(Math.random()*8));
+  if (crit) { dmg=Math.floor(dmg*1.6); }
+  target.hp=Math.max(0,target.hp-dmg);
+  spawnDmg(target.x*TS+TS/2, target.y*TS, (crit?'💥':'')+dmg, crit?'#FF4':var_('--red'));
+  spawnParticles(target.x*TS+TS/2, target.y*TS+TS/2, attacker.accent||'#FF4444', 5);
+  Audio.sfx.attack();
+  if (crit) log(`💥 CRIT! ${attacker.name} hits ${target.name} for ${dmg}!`,'log-dmg');
+  else       log(`⚔ ${attacker.name} attacks ${target.name} for ${dmg}`, 'log-dmg');
+  if (target.hp<=0) onEntityDeath(target, attacker);
+}
+
+function useSkill(player, idx) {
+  if (!player||player.hp<=0) return;
+  if (player.cds[idx]>0) {
+    showNotif('⏱ Cooldown: '+Math.ceil(player.cds[idx]/60)+'s');
+    return;
+  }
+  // Item slot
+  if (idx===4) {
+    if ((player.gold||G.gold)>=20) {
+      if (G.hotseat.isHotseat) player.gold=(player.gold||0)-20;
+      else G.gold-=20;
+      player.hp=Math.min(player.maxHp,player.hp+60);
+      spawnDmg(player.x*TS+TS/2,player.y*TS,'+60 HP','#44FF88');
+      log('🧪 '+player.name+' uses potion!','log-heal');
+      player.cds[4]=90;
+      Audio.sfx.heal();
+      return;
+    } else { showNotif('❌ Need 20g for potion!'); return; }
+  }
+  const skill=player.skills[idx];
+  if (!skill) return;
+  if (player.mp<skill.mp) { showNotif('💙 Not enough MP! Need '+skill.mp); return; }
+
+  // Offensive skills need a target
+  const isOff = skill.t==='phys'||skill.t==='magic'||skill.t==='debuff';
+  const nearEnemies = G.enemies.filter(e=>e.hp>0&&Math.abs(e.x-player.x)+Math.abs(e.y-player.y)<=(skill.rng||3));
+  // PvP: enemies are opposing players
+  let pvpTargets = [];
+  if (G.mode==='pvp') {
+    pvpTargets = G.players.filter(p=>p.hp>0&&p.team!==player.team&&Math.abs(p.x-player.x)+Math.abs(p.y-player.y)<=(skill.rng||3));
+  }
+  const targets = G.mode==='pvp' ? [...nearEnemies,...pvpTargets] : nearEnemies;
+
+  if (isOff && targets.length===0) {
+    showNotif('⚔ No enemies in range '+skill.rng+'!');
+    return;
+  }
+
+  player.mp-=skill.mp;
+  player.cds[idx]=SKILL_CD_BASE;
+  log(`⚡ ${player.name}: ${skill.n}!`,'log-skill');
+  Audio.sfx.magic();
+  spawnParticles(player.x*TS+TS/2, player.y*TS, player.accent||'#FFFF00',8);
+
+  if (skill.t==='phys'||skill.t==='magic') {
+    for (const t of targets.slice(0,skill.t==='magic'?3:1)) {
+      let dmg=skill.dmg+Math.floor(Math.random()*12)+Math.floor(player.atk*.4);
+      if (skill.t==='magic') dmg=Math.floor(dmg*1.3);
+      const crit=Math.random()<0.2;
+      if (crit) dmg=Math.floor(dmg*1.5);
+      t.hp=Math.max(0,t.hp-dmg);
+      spawnDmg(t.x*TS+TS/2,t.y*TS,(crit?'💥':'')+dmg,'#FF8844');
+      spawnParticles(t.x*TS+TS/2,t.y*TS+TS/2,'#FF4444',6);
+      if (t.hp<=0) onEntityDeath(t,player);
+    }
+  } else if (skill.t==='heal') {
+    const heals = G.mode==='pvp'
+      ? G.players.filter(p=>p.hp>0&&p.team===player.team&&Math.abs(p.x-player.x)+Math.abs(p.y-player.y)<=(skill.rng||3))
+      : G.players.filter(p=>p.hp>0);
+    for (const t of (heals.length?heals:[player])) {
+      const amt=skill.dmg||40;
+      t.hp=Math.min(t.maxHp,t.hp+amt);
+      spawnDmg(t.x*TS+TS/2,t.y*TS,'+'+amt+'HP','#44FF88');
+    }
+    Audio.sfx.heal();
+  } else if (skill.t==='buff') {
+    player.atk=Math.floor(player.atk*1.25);
+    player.def=Math.floor(player.def*1.15);
+    setTimeout(()=>{player.atk=Math.floor(player.atk/1.25);player.def=Math.floor(player.def/1.15);},8000);
+    log(skill.d,'log-skill');
+  } else if (skill.t==='debuff') {
+    for (const t of targets.slice(0,2)) { t.atk=Math.floor(t.atk*.65); log(t.name+' weakened!','log-skill'); }
+  } else if (skill.t==='summon') {
+    log('🔮 Summoned ally joins!','log-skill');
+  }
+}
+
+function onEntityDeath(entity, killer) {
+  Audio.sfx.death();
+  spawnParticles(entity.x*TS+TS/2,entity.y*TS+TS/2,'#FF4444',12);
+
+  // Is it a player?
+  const deadPlayer = G.players.find(p=>p===entity);
+  if (deadPlayer) {
+    log(`💀 ${entity.name} was defeated!`,'log-death');
+    // Drop carried treasures
+    if (entity.carrying>0 && G.mode==='pvp') {
+      G.map[entity.y][entity.x]=T.CHEST;
+      log(`💎 Dropped ${entity.carrying} treasures!`,'log-loot');
+      entity.carrying=0;
+    }
+    // Check all dead
+    if (G.players.every(p=>p.hp<=0)) {
+      setTimeout(()=>showOver(false,'All heroes fell...'),1000);
+    }
+    return;
+  }
+
+  // It's an enemy
+  entity.hp=0;
+  log(`💀 ${entity.name} defeated!`,'log-death');
+
+  // Rewards
+  if (killer && G.players.includes(killer)) {
+    const xpGain=entity.xp||20;
+    const goldGain=entity.gold ? entity.gold[0]+Math.floor(Math.random()*(entity.gold[1]-entity.gold[0])) : 10;
+    killer.xp=(killer.xp||0)+xpGain;
+    if (G.hotseat.isHotseat) killer.gold=(killer.gold||0)+goldGain;
+    else G.gold+=goldGain;
+    log(`+${xpGain}XP  +${goldGain}g`,'log-loot');
+    checkLevelUp(killer);
+  }
+
+  // Boss death
+  if (entity.isBoss) {
+    Audio.sfx.victory();
+    showNotif('🏆 BOSS DEFEATED!');
+    // Drop 3 chests
+    for (let i=-1;i<=1;i++) {
+      if (G.map[entity.y]?.[entity.x+i]===T.FLOOR) G.map[entity.y][entity.x+i]=T.CHEST;
+    }
+    if (G.floor>=5) { setTimeout(()=>showOver(true,'Dungeon Conquered!'),1500); return; }
+    // Show stairs
+    G.map[entity.y][entity.x]=T.STAIRS;
+    log('🔽 Stairs revealed! Proceed to next floor.','log-sys');
+  }
+
+  // Check PvP: if enemy on one side wiped
+  if (G.mode==='pvp') {
+    const redEnemies=G.players.filter(p=>p.team==='red'&&p.hp>0);
+    const blueEnemies=G.players.filter(p=>p.team==='blue'&&p.hp>0);
+    if (!redEnemies.length) endPvP('blue');
+    if (!blueEnemies.length) endPvP('red');
+  }
+}
+
+// ─────────────────────────────────────
+// ENEMY AI (runs every N frames)
+// ─────────────────────────────────────
+function updateEnemyAI() {
+  for (const e of G.enemies) {
+    if (e.hp<=0) continue;
+    // Find nearest player (opposing team in PvP)
+    const targets = G.mode==='pvp'
+      ? G.players.filter(p=>p.hp>0&&p.team!==e.team)
+      : G.players.filter(p=>p.hp>0);
+    if (!targets.length) continue;
+    const nearest = targets.reduce((a,b)=>
+      (Math.abs(a.x-e.x)+Math.abs(a.y-e.y))<(Math.abs(b.x-e.x)+Math.abs(b.y-e.y))?a:b);
+    const dist=Math.abs(e.x-nearest.x)+Math.abs(e.y-nearest.y);
+    const aggroRange = e.isBoss?12:6;
+
+    if (dist>aggroRange) continue;
+
+    if (dist<=1) {
+      // Attack
+      doAttack(e, nearest);
+    } else {
+      // Move via A*
+      e.pathTimer=(e.pathTimer||0)+1;
+      if (!e.path||e.path.length===0||e.pathTimer>5) {
+        e.path=astar(G.map,e.x,e.y,nearest.x,nearest.y,15);
+        e.pathTimer=0;
+      }
+      if (e.path&&e.path.length>0) {
+        const nxt=e.path[0];
+        const occ=G.enemies.some(e2=>e2!==e&&e2.hp>0&&e2.x===nxt.x&&e2.y===nxt.y)
+                ||G.players.some(p=>p.hp>0&&p.x===nxt.x&&p.y===nxt.y);
+        if (!occ) { e.x=nxt.x; e.y=nxt.y; e.path.shift(); }
+        else { e.path=[]; } // replan next cycle
+      }
+    }
+  }
+}
+
+// ─────────────────────────────────────
+// LOOT / PROGRESSION
+// ─────────────────────────────────────
+const LOOT = [
+  {n:'Iron Sword',r:'common',s:'+5 ATK'},{n:'Leather Armor',r:'common',s:'+4 DEF'},
+  {n:'Health Potion',r:'common',s:'+50 HP'},{n:'Steel Shield',r:'rare',s:'+8 DEF'},
+  {n:'Enchanted Blade',r:'rare',s:'+10 ATK'},{n:'Mana Crystal',r:'rare',s:'+30 MP'},
+  {n:'Dragon Scale',r:'epic',s:'+15 DEF +10 HP'},{n:'Mythril Sword',r:'epic',s:'+18 ATK'},
+  {n:'Kampilan of Light',r:'legendary',s:'+25 ATK +20 HP'},{n:'Olympus Shield',r:'legendary',s:'+20 DEF regenerate 3HP/s'},
+  {n:'Bakunawa Scale',r:'legendary',s:'+15 ATK +15 DEF'},{n:"Zeus' Lightning",r:'legendary',s:'+30 ATK magic'},
+];
+const RARITY_COLORS = {common:'#aaa',rare:'#4488FF',epic:'#AA66FF',legendary:'#FFD700'};
+
+function openChest(player) {
+  Audio.sfx.chest();
+  const count = 1+Math.floor(Math.random()*2);
+  const items=[];
+  for (let i=0;i<count;i++) {
+    const roll=Math.random();
+    const pool = roll<0.05?LOOT.filter(l=>l.r==='legendary'):roll<0.2?LOOT.filter(l=>l.r==='epic'):roll<0.5?LOOT.filter(l=>l.r==='rare'):LOOT.filter(l=>l.r==='common');
+    const item=pool[Math.floor(Math.random()*pool.length)];
+    items.push(item);
+    applyItemEffect(player, item);
+  }
+  // PvP treasure
+  if (G.mode==='pvp') {
+    player.carrying=(player.carrying||0)+1;
+    log(`💎 ${player.name} picks up treasure! Carrying: ${player.carrying}`,'log-loot');
+    return;
+  }
+  const goldBonus=10+Math.floor(Math.random()*30);
+  if (G.hotseat.isHotseat) player.gold=(player.gold||0)+goldBonus;
+  else G.gold+=goldBonus;
+  const txt=items.map(it=>`<span style="color:${RARITY_COLORS[it.r]}">${it.n}</span> — ${it.s}`).join('\n')+`\n\n+${goldBonus}g`;
+  document.getElementById('loot-txt').innerHTML=txt.replace(/\n/g,'<br>');
+  document.getElementById('loot-popup').classList.add('active');
+}
+
+function applyItemEffect(p, item) {
+  const s=item.s;
+  if (s.includes('ATK')) p.atk+=parseInt(s.match(/\+(\d+) ATK/)?.[1]||0);
+  if (s.includes('DEF')) p.def+=parseInt(s.match(/\+(\d+) DEF/)?.[1]||0);
+  if (s.includes('HP')) { const v=parseInt(s.match(/\+(\d+) HP/)?.[1]||0); p.maxHp+=v; p.hp=Math.min(p.maxHp,p.hp+v); }
+  if (s.includes('MP')) { const v=parseInt(s.match(/\+(\d+) MP/)?.[1]||0); p.maxMp+=v; }
+}
+
+function checkLevelUp(p) {
+  if (p.xp>=p.xpNext) {
+    p.level=(p.level||1)+1; p.xp-=p.xpNext; p.xpNext=Math.floor(p.xpNext*1.5);
+    p.maxHp+=15; p.hp=Math.min(p.maxHp,p.hp+15);
+    p.maxMp+=10; p.mp=Math.min(p.maxMp,p.mp+8);
+    p.atk+=3; p.def+=2;
+    document.getElementById('lvl-txt').textContent=`${p.name} → Level ${p.level}!\n+15 HP  +10 MP  +3 ATK  +2 DEF`;
+    document.getElementById('lvl-popup').classList.add('active');
+    Audio.sfx.levelUp();
+    log(`⬆ ${p.name} reached Level ${p.level}!`,'log-sys');
+  }
+}
+
+// ─────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────
+function canvas() { return document.getElementById('gc'); }
+function ctx() { return canvas().getContext('2d'); }
+
+function initCanvas() {
+  const c=canvas(); const hud=document.getElementById('hud'); const abar=document.getElementById('abar');
+  const logEl=document.getElementById('clog');
+  const hudH=hud?56:0, abarH=abar?50:0, logH=logEl?90:0;
+  c.width=window.innerWidth;
+  c.height=window.innerHeight-hudH-abarH-logH;
+  c.style.top=(hudH)+'px'; c.style.left='0';
+  // minimap
+  const mm=document.getElementById('minimap');
+  if(mm){mm.width=110;mm.height=90;mm.style.top=(hudH+2)+'px';mm.style.right='2px';}
+  // action bar + log positioning
+  if(abar){abar.style.bottom=(logH)+'px';abar.style.top='auto';}
+  if(logEl){logEl.style.bottom='0';}
+}
+
+function renderGame() {
+  const c=canvas(); if(!c||!G.map.length) return;
+  const cx=ctx();
+  cx.fillStyle='#111'; cx.fillRect(0,0,c.width,c.height);
+  const camX=G.camera.x, camY=G.camera.y;
+
+  // Draw tiles
+  for (let y=0;y<MH;y++) for (let x=0;x<MW;x++) {
+    drawTile(cx, x, y, G.map[y][x], camX, camY, G.tick);
+  }
+
+  // Path highlights
+  for (const p of G.players) {
+    if (p.pathQ&&p.pathQ.length>0) {
+      cx.fillStyle='rgba(255,215,0,0.12)';
+      for (const pt of p.pathQ) cx.fillRect(pt.x*TS-camX+2,pt.y*TS-camY+2,TS-4,TS-4);
+    }
+  }
+
+  // Entities
+  for (const e of G.enemies) { if(e.hp>0) drawEntity(cx,e,false,camX,camY,G.tick); }
+  for (const p of G.players) { if(p.hp>0) drawEntity(cx,p,true,camX,camY,G.tick); }
+
+  // Particles
+  for (const p of G.particles) {
+    cx.globalAlpha=Math.max(0,p.life/p.maxLife);
+    cx.fillStyle=p.color; cx.fillRect(p.x-2,p.y-2,4,4);
+  }
+  cx.globalAlpha=1;
+
+  // Damage numbers
+  for (const d of G.dmgNums) {
+    cx.globalAlpha=Math.max(0,d.life/40);
+    cx.font='bold 11px "Press Start 2P"';
+    cx.fillStyle=d.color; cx.textAlign='center';
+    cx.fillText(d.text, d.x, d.y);
+  }
+  cx.globalAlpha=1; cx.textAlign='left';
+
+  // PvP HUD overlay
+  if (G.mode==='pvp') {
+    cx.font='8px "Press Start 2P"';
+    cx.fillStyle='#FF4444'; cx.textAlign='center';
+    cx.fillText('🔴 RED: '+G.pvp.redScore+' treasures | Crystal '+G.pvp.redCrystalHp+'HP', c.width*0.3, 20);
+    cx.fillStyle='#4488FF';
+    cx.fillText('🔵 BLUE: '+G.pvp.blueScore+' treasures | Crystal '+G.pvp.blueCrystalHp+'HP', c.width*0.7, 20);
+    cx.textAlign='left';
+  }
+
+  drawMinimap(camX, camY);
+}
+
+function drawTile(cx, x, y, type, camX, camY, tick) {
+  const px=x*TS-camX, py=y*TS-camY;
+  if (px+TS<0||py+TS<0||px>canvas().width||py>canvas().height) return;
+  const seed=(x*73856093)^(y*19349663);
+  const rng=n=>((seed*(n+1)*2654435761)>>>0)%100;
+
+  if (type===T.WALL) {
+    cx.fillStyle=rng(1)<30?'#323232':'#2d2d2d'; cx.fillRect(px,py,TS,TS);
+    cx.fillStyle='#1a1a1a';
+    cx.fillRect(px,py+8,TS,1); cx.fillRect(px,py+18,TS,1); cx.fillRect(px,py+26,TS,1);
+    const vo=rng(5)<50?8:0;
+    cx.fillRect(px+vo,py,1,8); cx.fillRect(px+vo+16,py,1,8);
+    cx.fillRect(px+vo+4,py+9,1,9); cx.fillRect(px+vo+20,py+9,1,9);
+    cx.fillStyle='#444'; cx.fillRect(px,py,TS,1); cx.fillRect(px,py,1,TS);
+    if (rng(7)<25){cx.fillStyle='#2d5a1b';cx.fillRect(px+3+rng(8)%10,py+2+rng(9)%8,3+rng(10)%5,2+rng(11)%3);}
+    cx.fillStyle='rgba(0,0,0,0.4)'; cx.fillRect(px+TS-2,py,2,TS); cx.fillRect(px,py+TS-2,TS,2);
+    return;
+  }
+  if (type===T.FLOOR) {
+    cx.fillStyle=rng(2)<20?'#4a4a4a':rng(2)<40?'#424242':'#3e3e3e'; cx.fillRect(px,py,TS,TS);
+    cx.fillStyle='#333'; cx.fillRect(px,py,TS,1); cx.fillRect(px,py,1,TS); cx.fillRect(px+16,py,1,TS); cx.fillRect(px,py+16,TS,1);
+    cx.fillStyle='#555'; cx.fillRect(px+1,py+1,6,1); cx.fillRect(px+1,py+1,1,6);
+    return;
+  }
+  if (type===T.CHEST) {
+    cx.fillStyle='#3e3e3e'; cx.fillRect(px,py,TS,TS);
+    cx.fillStyle='#6B4226'; cx.fillRect(px+4,py+12,24,16);
+    cx.fillStyle='#8B5E3C'; cx.fillRect(px+4,py+8,24,8);
+    cx.fillStyle='#9B6E4C'; cx.fillRect(px+6,py+6,20,4);
+    cx.fillStyle='#B8860B'; cx.fillRect(px+4,py+14,24,2);
+    cx.fillStyle='#C0A020'; cx.fillRect(px+12,py+16,8,6);
+    cx.fillStyle='#FFD700'; cx.fillRect(px+14,py+18,4,4);
+    if (Math.floor(tick/20)%2){cx.fillStyle='#FFFF88';cx.fillRect(px+2,py+2,2,2);cx.fillRect(px+TS-6,py+4,2,2);}
+    return;
+  }
+  if (type===T.STAIRS) {
+    cx.fillStyle='#2a2f3a'; cx.fillRect(px,py,TS,TS);
+    ['#556070','#4a5565','#404959','#363f4e'].forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(px+i*3,py+4+i*5,TS-i*6,5);});
+    cx.fillStyle='rgba(0,0,0,.7)'; cx.fillRect(px+8,py+24,TS-16,6);
+    return;
+  }
+  if (type===T.WATER) {
+    const wv=Math.sin(tick*0.05+x*0.5)*2;
+    cx.fillStyle='#1a3a2a'; cx.fillRect(px,py,TS,TS);
+    cx.fillStyle='#1e4a30'; cx.fillRect(px,py+4+wv,TS,8);
+    cx.fillStyle='#22563a'; cx.fillRect(px+4,py+8+wv,8,2); cx.fillRect(px+18,py+12+wv,6,2);
+    return;
+  }
+  if (type===T.DOOR) {
+    cx.fillStyle='#5C3A1E'; cx.fillRect(px+2,py+2,TS-4,TS-4);
+    cx.fillStyle='#7A4E2D'; cx.fillRect(px+4,py+2,6,TS-4);
+    cx.fillStyle='#6B4226'; cx.fillRect(px+14,py+2,6,TS-4); cx.fillRect(px+22,py+2,6,TS-4);
+    cx.fillStyle='#8C8C8C'; cx.fillRect(px+2,py+8,TS-4,3); cx.fillRect(px+2,py+20,TS-4,3);
+    cx.fillStyle='#C0A020'; cx.fillRect(px+TS-8,py+TS/2-2,4,4);
+    return;
+  }
+  if (type===T.BASE_RED) {
+    cx.fillStyle='#4a0000'; cx.fillRect(px,py,TS,TS);
+    cx.fillStyle='#FF2244'; cx.fillRect(px+4,py+4,TS-8,TS-8);
+    cx.font='18px serif'; cx.textAlign='center'; cx.fillStyle='#FF4444';
+    cx.fillText('🏰',px+TS/2,py+TS/2+6); cx.textAlign='left';
+    return;
+  }
+  if (type===T.BASE_BLUE) {
+    cx.fillStyle='#00004a'; cx.fillRect(px,py,TS,TS);
+    cx.fillStyle='#2244FF'; cx.fillRect(px+4,py+4,TS-8,TS-8);
+    cx.font='18px serif'; cx.textAlign='center'; cx.fillStyle='#4466FF';
+    cx.fillText('🏰',px+TS/2,py+TS/2+6); cx.textAlign='left';
+    return;
+  }
+  if (type===T.CRYSTAL_RED||type===T.CRYSTAL_BLUE) {
+    const col=type===T.CRYSTAL_RED?'#FF4444':'#4488FF';
+    cx.fillStyle=type===T.CRYSTAL_RED?'#330000':'#000033'; cx.fillRect(px,py,TS,TS);
+    const glow=Math.sin(tick*0.06)*5;
+    cx.strokeStyle=col; cx.lineWidth=2+glow*.3;
+    cx.strokeRect(px+4,py+4,TS-8,TS-8);
+    cx.font='18px serif'; cx.textAlign='center';
+    cx.fillText('💠',px+TS/2,py+TS/2+6); cx.textAlign='left';
+    const hpPct = type===T.CRYSTAL_RED?G.pvp.redCrystalHp/400:G.pvp.blueCrystalHp/400;
+    cx.fillStyle='#111'; cx.fillRect(px,py+TS-6,TS,6);
+    cx.fillStyle=col; cx.fillRect(px,py+TS-6,Math.floor(TS*hpPct),6);
+    return;
+  }
+  cx.fillStyle='#3e3e3e'; cx.fillRect(px,py,TS,TS);
+}
+
+function drawEntity(cx, ent, isPlayer, camX, camY, tick) {
+  const px=ent.x*TS-camX, py=ent.y*TS-camY;
+  if (px+TS<0||py+TS<0||px>canvas().width||py>canvas().height) return;
+
+  // Shadow
+  cx.fillStyle='rgba(0,0,0,.4)'; cx.fillRect(px+4,py+TS-4,TS-8,4);
+
+  const bob = isPlayer ? Math.sin(tick*0.12)*2 : 0;
+  if (ent.sprite) {
+    const sc = isPlayer?2:2;
+    const offX=Math.floor((TS-ent.sprite.w*sc)/2);
+    const offY=Math.floor((TS-ent.sprite.h*sc)/2)+bob;
+    PX.draw(cx, ent.sprite, px+offX, py+offY, sc);
+  }
+
+  // HP bar
+  const hf=ent.hp/ent.maxHp;
+  cx.fillStyle='#111'; cx.fillRect(px+1,py-5,TS-2,4);
+  cx.fillStyle=hf>.5?'#44cc44':hf>.25?'#cccc44':'#cc4444';
+  cx.fillRect(px+1,py-5,Math.floor((TS-2)*hf),4);
+
+  // Name tag
+  if (isPlayer||ent.isBoss) {
+    cx.font='5px "Press Start 2P"'; cx.textAlign='center';
+    cx.fillStyle=isPlayer?(ent.team==='red'?'#FF6666':'#6688FF'):'#FF4444';
+    cx.fillText(ent.name,px+TS/2,py-7);
+    cx.textAlign='left';
+  }
+  // Boss glow
+  if (ent.isBoss) {
+    cx.strokeStyle=`rgba(220,20,60,${0.5+0.3*Math.sin(tick*.08)})`;
+    cx.lineWidth=2; cx.strokeRect(px+1,py+1,TS-2,TS-2);
+  }
+  // PvP team color border
+  if (G.mode==='pvp'&&isPlayer) {
+    cx.strokeStyle=ent.team==='red'?'rgba(255,68,68,.6)':'rgba(68,136,255,.6)';
+    cx.lineWidth=2; cx.strokeRect(px,py,TS,TS);
+  }
+  // Carrying indicator
+  if (isPlayer&&(ent.carrying||0)>0) {
+    cx.font='10px serif'; cx.textAlign='center';
+    cx.fillText('💎'.repeat(Math.min(ent.carrying,3)),px+TS/2,py-14);
+    cx.textAlign='left';
+  }
+}
+
+function drawMinimap(camX, camY) {
+  const mm=document.getElementById('minimap'); if(!mm||!G.map.length) return;
+  const mc=mm.getContext('2d');
+  mc.fillStyle='#0a0a0a'; mc.fillRect(0,0,mm.width,mm.height);
+  const sx=mm.width/MW, sy=mm.height/MH;
+  const tileColors={[T.FLOOR]:'#3a3a3a',[T.CHEST]:'#FFD700',[T.STAIRS]:'#4488FF',[T.WATER]:'#1a3a2a',[T.BASE_RED]:'#FF4444',[T.BASE_BLUE]:'#4488FF',[T.CRYSTAL_RED]:'#FF2244',[T.CRYSTAL_BLUE]:'#2244FF'};
+  for (let y=0;y<MH;y++) for (let x=0;x<MW;x++) {
+    const t=G.map[y][x]; if (t===T.WALL) continue;
+    mc.fillStyle=tileColors[t]||'#3a3a3a';
+    mc.fillRect(Math.floor(x*sx),Math.floor(y*sy),Math.ceil(sx),Math.ceil(sy));
+  }
+  // Players
+  for (const p of G.players) if (p.hp>0) {
+    mc.fillStyle=p.team==='red'?'#FF4444':'#4488FF';
+    mc.fillRect(Math.floor(p.x*sx)-1,Math.floor(p.y*sy)-1,3,3);
+  }
+  // Enemies
+  for (const e of G.enemies) if (e.hp>0) {
+    mc.fillStyle=e.isBoss?'#FF0000':'#FF6600';
+    mc.fillRect(Math.floor(e.x*sx),Math.floor(e.y*sy),2,2);
+  }
+}
+
+// ─────────────────────────────────────
+// HUD / UI
+// ─────────────────────────────────────
+function updateHUD() {
+  const hp=document.getElementById('hud-players'); if(!hp) return;
+  hp.innerHTML='';
+  for (const p of G.players) {
+    const d=document.createElement('div'); d.className='hud-p';
+    const teamColor=p.team==='red'?'#FF4444':'#4488FF';
+    const goldShow = G.hotseat.isHotseat ? (p.gold||0) : G.gold;
+    d.innerHTML=`<div style="width:6px;height:100%;background:${teamColor};flex-shrink:0;"></div>
+      <div class="hud-bars" style="flex:1;">
+        <div class="bar-lbl">${p.name} Lv${p.level||1}${G.mode==='pvp'&&p.carrying?' 💎'+p.carrying:''}</div>
+        <div class="bar-wrap"><div class="bar-fill hp-fill" style="width:${Math.round(p.hp/p.maxHp*100)}%"></div></div>
+        <div class="bar-lbl">${p.hp}/${p.maxHp} HP &nbsp; ${p.mp}/${p.maxMp} MP</div>
+        <div class="bar-wrap"><div class="bar-fill mp-fill" style="width:${Math.round(p.mp/p.maxMp*100)}%"></div></div>
+      </div>`;
+    hp.appendChild(d);
+  }
+  const f=document.getElementById('hud-floor');
+  if (f) f.textContent=G.mode==='pvp'?`🔴${G.pvp.redScore} vs 🔵${G.pvp.blueScore}`:`Floor ${G.floor}`;
+  const sub=document.getElementById('hud-sub');
+  if (sub) sub.textContent=G.dungeonName;
+  const gd=document.getElementById('hud-gold');
+  if (gd) gd.textContent=G.hotseat.isHotseat?'💰 per player':'💰 '+G.gold+'g';
+}
+
+function updateABar() {
+  const bar=document.getElementById('abar'); if(!bar) return;
+  bar.style.display='flex';
+  const hotseatIdx = G.hotseat.isHotseat ? G.hotseat.currentIdx : 0;
+  const p = G.players[hotseatIdx]; if (!p) return;
+  bar.innerHTML='';
+  // WASD reminder
+  const rem=document.createElement('div');
+  rem.style.cssText='display:flex;flex-direction:column;align-items:center;font-size:5px;color:#555;margin-right:4px;';
+  rem.innerHTML='<div style="display:flex;gap:2px;margin-bottom:2px;"><div style="width:20px;height:18px;background:#1a1a2e;border:1px solid #4488FF;display:flex;align-items:center;justify-content:center;font-size:6px;color:#88ccff;">W</div></div><div style="display:flex;gap:2px;"><div style="width:20px;height:18px;background:#1a1a2e;border:1px solid #4488FF;display:flex;align-items:center;justify-content:center;font-size:6px;color:#88ccff;">A</div><div style="width:20px;height:18px;background:#1a1a2e;border:1px solid #4488FF;display:flex;align-items:center;justify-content:center;font-size:6px;color:#88ccff;">S</div><div style="width:20px;height:18px;background:#1a1a2e;border:1px solid #4488FF;display:flex;align-items:center;justify-content:center;font-size:6px;color:#88ccff;">D</div></div><div style="margin-top:2px;">MOVE</div>';
+  bar.appendChild(rem);
+
+  const skillNames=['⚔ ATK','✨ SK2','✨ SK3','✨ SK4','🧪 ITEM'];
+  for (let i=0;i<5;i++) {
+    const sk = i<4?p.skills[i]:null;
+    const cd = p.cds[i]||0;
+    const div=document.createElement('div');
+    div.className='aslot'+(cd>0?' oncd':sk||i===4?' ready':'');
+    const nm = sk?sk.n:skillNames[i];
+    const mp = sk&&sk.mp>0?sk.mp+'MP':'FREE';
+    div.innerHTML=`<div class="akey">${i+1}</div><div style="font-size:4px;color:#ccc;text-align:center;">${nm.substring(0,10)}</div><div style="font-size:4px;color:${cd>0?'#f44':'#88ccff'};">${cd>0?Math.ceil(cd/60)+'s cd':mp}</div>`;
+    div.onclick=()=>useSkill(p,i);
+    bar.appendChild(div);
+  }
+
+  // Hotseat pass button
+  if (G.hotseat.isHotseat) {
+    const pb=document.createElement('button');
+    pb.style.cssText='font-family:"Press Start 2P";font-size:6px;padding:6px;background:#0a0a1e;border:1px solid var(--gold);color:var(--gold);cursor:pointer;margin-left:auto;';
+    pb.innerHTML='P<br>PASS';
+    pb.onclick=passHotseat;
+    bar.appendChild(pb);
+  }
+}
+
+function updateTurnInd() {
+  const el=document.getElementById('turn-ind'); if(!el) return;
+  if (G.hotseat.isHotseat) {
+    const p=G.players[G.hotseat.currentIdx];
+    el.style.display='block';
+    el.textContent=p?`🎮 ${p.name}'s TURN`:'';
+    el.style.borderColor=p?.team==='red'?'#FF4444':'#4488FF';
+    el.style.color=p?.team==='red'?'#FF6666':'#88AAFF';
+  } else { el.style.display='none'; }
+}
+
+function passHotseat() {
+  if (!G.hotseat.isHotseat) return;
+  G.hotseat.currentIdx=(G.hotseat.currentIdx+1)%G.players.length;
+  const p=G.players[G.hotseat.currentIdx];
+  // Reset this player's move timer
+  if (p) p._moveTimer=MOVE_DELAY; // allow immediate move
+  showNotif(`🎮 ${p?.name||'Player'}'s Turn — Pass keyboard!`);
+}
+
+// ═══════════════════════════════════════
+// INPUT
+// ═══════════════════════════════════════
+document.addEventListener('keydown', e=>{
+  G.keys[e.key]=true;
+  const inGame=document.getElementById('game').classList.contains('active');
+  if (!inGame) return;
+
+  // Skill shortcuts
+  if (e.key>='1'&&e.key<='5') {
+    const hotseatIdx=G.hotseat.isHotseat?G.hotseat.currentIdx:0;
+    const p=G.players[hotseatIdx];
+    useSkill(p,parseInt(e.key)-1);
+    e.preventDefault(); return;
+  }
+  if (e.key==='p'||e.key==='P') { passHotseat(); return; }
+  if (e.key==='m'||e.key==='M') { Audio.toggle(); return; }
+  if (e.key==='Escape') { quitGame(); return; }
+  // Prevent page scroll
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e=>{ G.keys[e.key]=false; });
+
+document.getElementById('gc').addEventListener('click', e=>{
+  const c=canvas(); const rect=c.getBoundingClientRect();
+  const mx=e.clientX-rect.left+G.camera.x;
+  const my=e.clientY-rect.top+G.camera.y;
+  const gx=Math.floor(mx/TS), gy=Math.floor(my/TS);
+  if (gx<0||gy<0||gx>=MW||gy>=MH) return;
+  const tile=G.map[gy]?.[gx]; if (tile===T.WALL) return;
+
+  const hotseatIdx=G.hotseat.isHotseat?G.hotseat.currentIdx:0;
+  const p=G.players[hotseatIdx]; if (!p||p.hp<=0) return;
+
+  // Click on enemy = auto attack
+  const enemy=G.enemies.find(en=>en.hp>0&&en.x===gx&&en.y===gy);
+  if (enemy) { doAttack(p,enemy); return; }
+  // Click on opposing player in PvP
+  if (G.mode==='pvp') {
+    const opp=G.players.find(op=>op.hp>0&&op.team!==p.team&&op.x===gx&&op.y===gy);
+    if (opp) { doAttack(p,opp); return; }
+  }
+
+  // Pathfind
+  p.pathQ=astar(G.map,p.x,p.y,gx,gy,99);
+});
+
+window.addEventListener('resize',()=>{
+  if (document.getElementById('game').classList.contains('active')) initCanvas();
+});
+
+// ═══════════════════════════════════════
+// AUDIO
+// ═══════════════════════════════════════
+const Audio = {
+  ctx: null, bgmInt: null, muted: false,
+  init() { try{ this.ctx=new(window.AudioContext||window.webkitAudioContext)(); }catch(e){} },
+  toggle() { this.muted=!this.muted; if(!this.muted&&this.ctx) this.startBGM(); else this.stopBGM(); },
+  tone(f,d,t='square',v=0.08) {
+    if(!this.ctx||this.muted) return;
+    try {
+      const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+      o.connect(g); g.connect(this.ctx.destination);
+      o.type=t; o.frequency.value=f;
+      g.gain.setValueAtTime(v,this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,this.ctx.currentTime+d);
+      o.start(); o.stop(this.ctx.currentTime+d);
+    }catch(e){}
+  },
+  melody(notes,bpm=130) {
+    if(!this.ctx||this.muted) return;
+    const bd=60/bpm; let t=this.ctx.currentTime;
+    notes.forEach(([f,b])=>{ if(f>0)this.tone(f,b*bd*.9,'square',.06); t+=b*bd; });
+  },
+  startBGM() {
+    this.stopBGM();
+    const tune=[[220,.5],[262,.5],[0,.5],[220,.5],[196,.5],[0,.5],[175,.5],[196,.5],[220,.5],[175,.5],[0,.5],[165,.5]];
+    let i=0;
+    this.bgmInt=setInterval(()=>{ if(!this.muted&&this.ctx){const n=tune[i%tune.length];if(n[0]>0)this.tone(n[0],.25,'sawtooth',.04);i++;} },280);
+  },
+  stopBGM() { if(this.bgmInt){clearInterval(this.bgmInt);this.bgmInt=null;} },
+  sfx: {
+    attack: ()=>Audio.melody([[440,.08],[330,.08]],200),
+    heal:   ()=>Audio.melody([[523,.1],[659,.1],[784,.15]],200),
+    death:  ()=>Audio.melody([[200,.2],[160,.2],[120,.3]],150),
+    chest:  ()=>Audio.melody([[523,.1],[659,.1],[784,.15]],200),
+    levelUp:()=>Audio.melody([[440,.1],[523,.1],[659,.1],[880,.2]],200),
+    magic:  ()=>Audio.melody([[880,.08],[1046,.08],[1318,.1]],200),
+    victory:()=>Audio.melody([[523,.2],[659,.2],[784,.2],[1046,.4]],160),
+  }
+};
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+function var_(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||'#FF2244'; }
+
+function spawnDmg(x,y,text,color='#FF4444') {
+  G.dmgNums.push({x,y:y-canvas().getBoundingClientRect().y+G.camera.y,text,color,life:50});
+  // adjust to canvas space
+  G.dmgNums[G.dmgNums.length-1].x=x-G.camera.x;
+  G.dmgNums[G.dmgNums.length-1].y=y-G.camera.y;
+}
+
+function spawnParticles(x,y,color,n=6) {
+  for(let i=0;i<n;i++) G.particles.push({
+    x:x-G.camera.x, y:y-G.camera.y,
+    vx:(Math.random()-0.5)*4, vy:(Math.random()-0.5)*4-2,
+    color, life:20+Math.random()*20, maxLife:40,
+  });
+}
+
+let notifTimer=null;
+function showNotif(txt) {
+  const el=document.getElementById('notif'); if(!el) return;
+  el.textContent=txt; el.style.display='block';
+  clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>el.style.display='none',2500);
+}
+
+function log(txt, cls='log-sys') {
+  G.logEntries.push({txt,cls});
+  if (G.logEntries.length>60) G.logEntries.shift();
+  const clog=document.getElementById('clog'); if(!clog) return;
+  const d=document.createElement('div'); d.className='log-entry '+cls; d.innerHTML=txt;
+  clog.appendChild(d);
+  while(clog.children.length>60) clog.removeChild(clog.firstChild);
+  clog.scrollTop=clog.scrollHeight;
+}
+
+function closePop(id) { document.getElementById(id).classList.remove('active'); }
+
+function endPvP(winner) {
+  const w=winner==='red'?'🔴 RED TEAM WINS!':'🔵 BLUE TEAM WINS!';
+  showOver(winner==='red', w+'\n\nDefeated the enemy team!');
+}
+
+function showOver(win, msg) {
+  const title=document.getElementById('over-title');
+  const txt=document.getElementById('over-txt');
+  title.innerHTML=win?'<span style="color:#FFD700">🏆 VICTORY!</span>':'<span style="color:#FF4444">💀 DEFEATED!</span>';
+  txt.textContent=msg||'';
+  document.getElementById('over-popup').classList.add('active');
+  if (win) Audio.sfx.victory();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // Show/hide HUD elements
+  ['hud','clog','abar','minimap','turn-ind'].forEach(el=>{
+    const e=document.getElementById(el); if(!e) return;
+    e.style.display=id==='game'?(el==='minimap'||el==='turn-ind'?'block':'flex'):'none';
+  });
+}
+
+function quitGame() {
+  stopLoop();
+  showScreen('title');
+}
+
+// ═══════════════════════════════════════
+// SCREEN CONTROLLERS
+// ═══════════════════════════════════════
+
+// ── MULTIPLAYER SETUP ──
+G.hotseat.players = [{ name:'Player 1', charIdx:0, team:'red' }];
+G.mode='coop'; G.diff='normal';
+
+function pickMode(btn, mode) {
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); G.mode=mode;
+}
+function pickDiff(btn, diff) {
+  document.querySelectorAll('[data-diff]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); G.diff=diff;
+}
+
+function renderPlayerSlots() {
+  const c=document.getElementById('pslots'); if(!c) return;
+  c.innerHTML='';
+  const teamColors=['#FF4444','#4488FF','#FF8844','#44FF88'];
+  G.hotseat.players.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='pslot';
+    d.innerHTML=`<div class="pslot-dot" style="background:${teamColors[i]};"></div>
+      <input class="pslot-name" value="${p.name}" onchange="G.hotseat.players[${i}].name=this.value" placeholder="Player ${i+1}">
+      <select class="pslot-select" onchange="G.hotseat.players[${i}].charIdx=parseInt(this.value)">
+        ${CHARS.map((c,ci)=>`<option value="${ci}"${ci===p.charIdx?' selected':''}>${c.name} (${c.cls})</option>`).join('')}
+      </select>
+      ${i>0?`<button class="pslot-rm" onclick="removePlayer(${i})">✕</button>`:''}`;
+    c.appendChild(d);
+  });
+  const ab=document.getElementById('add-player-btn');
+  if (ab) ab.style.display=G.hotseat.players.length>=4?'none':'block';
+}
+
+function addPlayer() {
+  if (G.hotseat.players.length>=4) return;
+  const n=G.hotseat.players.length;
+  G.hotseat.players.push({ name:`Player ${n+1}`, charIdx:n%CHARS.length, team:n<2?'red':'blue' });
+  renderPlayerSlots();
+}
+function removePlayer(i) { G.hotseat.players.splice(i,1); renderPlayerSlots(); }
+
+function startMulti() {
+  G.hotseat.isHotseat = G.hotseat.players.length>1;
+  G.hotseat.currentIdx=0;
+  G.floor=1; G.gold=0;
+  G.dungeonName=G.mode==='pvp'?'⚔ PvP Battle Arena':['The Dark Cavern','Temple of Aswang','Olympus Depths',"Bathala's Trial"][Math.floor(Math.random()*4)];
+  showScreen('game');
+  initCanvas();
+  buildGame();
+  startLoop();
+  log('⚔ Game started! '+G.hotseat.players.map(p=>p.name).join(' vs '),'log-sys');
+  if (G.hotseat.isHotseat) log('🎮 '+G.hotseat.players[0].name+"'s turn first! Press P to pass.",'log-sys');
+  if (G.mode==='pvp') log('🏰 PvP: Destroy enemy crystal or steal 5 treasures to win!','log-sys');
+}
+
+// ── SOLO SETUP ──
+G.soloMode='solo-boss'; G.soloDiff='normal';
+function pickSMode(btn,m){document.querySelectorAll('[data-smode]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');G.soloMode=m;}
+function pickSDiff(btn,d){document.querySelectorAll('[data-sdiff]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');G.soloDiff=d;}
+
+function soloSetup() {
+  showScreen('setup');
+  renderCharGrid('solo-char-grid', G.selectedChar?.id || CHARS[0].id);
+}
+
+function renderCharGrid(containerId, selectedId) {
+  const c=document.getElementById(containerId); if(!c) return;
+  c.innerHTML='';
+  CHARS.forEach(char=>{
+    const d=document.createElement('div');
+    const isSel=char.id===selectedId;
+    d.className='char-card'+(isSel?' selected':'');
+    d.onclick=()=>{
+      c.querySelectorAll('.char-card').forEach(x=>x.classList.remove('selected'));
+      d.classList.add('selected'); G.selectedChar=char;
+      updateStatPanel(char);
+    };
+    const cv=document.createElement('canvas'); cv.width=60;cv.height=64;
+    cv.style.cssText='display:block;margin:2px auto;image-rendering:pixelated;';
+    requestAnimationFrame(()=>PX.drawOnCanvas(cv,char,3));
+    d.appendChild(cv);
+    d.innerHTML+=`<div class="char-name">${char.name}</div><div class="char-class">${char.cls}</div><div class="char-myth ${char.myth==='PH'?'myth-ph':'myth-gr'}">${char.myth}</div>`;
+    c.appendChild(d);
+  });
+  updateStatPanel(CHARS.find(c=>c.id===selectedId)||CHARS[0]);
+}
+
+function updateStatPanel(char) {
+  if(!char) return;
+  const cv=document.getElementById('stat-canvas');
+  if(cv) requestAnimationFrame(()=>PX.drawOnCanvas(cv,char,6));
+  const nm=document.getElementById('stat-name');
+  if(nm){nm.textContent=char.name;nm.style.color=char.color;}
+  const myth=document.getElementById('stat-myth');
+  if(myth) myth.innerHTML=char.cls+' · '+(char.myth==='PH'?'<span style="color:var(--gold);">Philippine</span>':'<span style="color:var(--blue);">Greek</span>');
+  const bars=document.getElementById('stat-bars');
+  if(bars) bars.innerHTML=[
+    {l:'HP',v:char.hp,m:200,c:'linear-gradient(90deg,#cc0022,#ff4466)'},
+    {l:'MP',v:char.mp,m:160,c:'linear-gradient(90deg,#0022cc,#4488ff)'},
+    {l:'ATK',v:char.atk,m:55,c:'linear-gradient(90deg,#cc5500,#ff8833)'},
+    {l:'DEF',v:char.def,m:30,c:'linear-gradient(90deg,#005599,#0088dd)'},
+    {l:'SPD',v:char.spd,m:10,c:'linear-gradient(90deg,#007700,#00cc44)'},
+  ].map(s=>`<div class="srow"><div class="slbl">${s.l}</div><div class="strack"><div class="sfill" style="width:${Math.min(100,s.v/s.m*100)}%;background:${s.c};"></div></div><div class="sval">${s.v}</div></div>`).join('');
+  const lr=document.getElementById('stat-lore'); if(lr) lr.textContent=char.lore||'';
+  const sk=document.getElementById('stat-skills');
+  if(sk) sk.innerHTML=char.skills.map((s,i)=>{
+    const tc={phys:'#FF8844',magic:'#AA66FF',heal:'#44FF88',buff:'#FFD700',debuff:'#FF4444',summon:'#FF88FF'}[s.t]||'#aaa';
+    return `<div class="skill-row"><div class="skill-key">${i+1}</div><div style="flex:1;"><div style="display:flex;gap:5px;align-items:center;"><span class="skill-nm">${s.n}</span><span style="font-size:5px;padding:1px 3px;border:1px solid ${tc};color:${tc};">${s.t.toUpperCase()}</span><span class="skill-mp">${s.mp>0?s.mp+'MP':'FREE'}</span></div><div class="skill-dc">${s.d}</div></div></div>`;
+  }).join('');
+}
+
+function startSolo() {
+  G.selectedChar = G.selectedChar || CHARS[0];
+  G.hotseat.isHotseat=false; G.hotseat.players=[{name:document.getElementById('solo-name').value||'Hero',charIdx:CHARS.indexOf(G.selectedChar)||0}];
+  G.mode=G.soloMode; G.diff=G.soloDiff; G.floor=1; G.gold=0;
+  G.dungeonName=['The Dark Cavern','Temple of Aswang','Olympus Depths',"Bathala's Trial"][Math.floor(Math.random()*4)];
+  showScreen('game');
+  initCanvas();
+  buildGame();
+  startLoop();
+  log('⚔ Solo quest begins! Move with WASD, use 1-4 for skills.','log-sys');
+}
+
+// ═══════════════════════════════════════
+// LOADING SEQUENCE
+// ═══════════════════════════════════════
+const loadMsgs=['Summoning ancient heroes...','Forging mythic weapons...','Mapping the dungeon...','Awakening the Aswang...','Preparing boss encounters...','Loading A* pathfinding...','Ready!'];
+let loadProgress=0;
+function doLoad() {
+  const fill=document.getElementById('lfill');
+  const txt=document.getElementById('ltxt');
+  const step=()=>{
+    loadProgress+=14;
+    if(fill) fill.style.width=Math.min(100,loadProgress)+'%';
+    if(txt) txt.textContent=loadMsgs[Math.floor(loadProgress/14)]||'Ready!';
+    if(loadProgress<100) setTimeout(step,180);
+    else setTimeout(()=>{ showScreen('title'); drawTitleSprites(); }, 300);
+  };
+  step();
+}
+
+function drawTitleSprites() {
+  const tc=document.getElementById('title-canvas'); if(!tc) return;
+  const cx=tc.getContext('2d');
+  cx.clearRect(0,0,tc.width,tc.height);
+  const showcase=[CHARS[0],CHARS[3],CHARS[6],CHARS[10],CHARS[13]];
+  showcase.forEach((c,i)=>{
+    const x=20+i*52, y=20;
+    const spr=PX.charSprite(c.color,c.accent,c.cls,c.hair);
+    PX.draw(cx,spr,x,y,4);
+    // name
+    cx.font='4px "Press Start 2P"'; cx.fillStyle=c.color; cx.textAlign='center';
+    cx.fillText(c.name.substring(0,8),x+spr.w*2,y+spr.h*4+8);
+  });
+  cx.textAlign='left';
+  // Stars bg
+  const sc=document.getElementById('stars'); if(!sc) return;
+  sc.width=window.innerWidth; sc.height=window.innerHeight;
+  const sx=sc.getContext('2d');
+  for(let i=0;i<200;i++){
+    const x=Math.random()*sc.width, y=Math.random()*sc.height, r=Math.random()<.05?2:1;
+    sx.fillStyle=`rgba(255,255,255,${.1+Math.random()*.5})`;
+    sx.fillRect(x,y,r,r);
+  }
+}
+
+// ── INIT ──
+Audio.init();
+renderPlayerSlots();
+doLoad();
+</script>
+</body>
+</html>
